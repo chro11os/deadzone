@@ -1,0 +1,30 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.deadzone.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "AnvilMenuMixin",
+    "EnchantmentMixin",
+    "ItemAccessor",
+    "ItemStackMixin",
+    "MilkBucketItemMixin",
+    "MobMixin",
+    "NoFallDamageMixin",
+    "NoGriefMixin",
+    "NoHitSlowMixin",
+    "PlayerMixin",
+    "ServerPlayerMixin",
+    "SlideFatigueMixin",
+    "SlotMixin",
+    "ServerLevelMixin",
+    "TaczAmmoStackMixin",
+    "TaczHitboxMixin",
+    "TaczMoveAccuracyMixin",
+    "TaczSpreadMixin",
+    "WorldGenRegionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

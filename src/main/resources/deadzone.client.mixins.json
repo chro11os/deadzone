@@ -1,0 +1,36 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.deadzone.mixin.client",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "DisguiseSkinMixin",
+    "AnvilScreenMixin",
+    "CameraMixin",
+    "GuiMixin",
+    "LocalPlayerMixin",
+    "MinecraftMixin",
+    "MouseHandlerMixin",
+    "SkinButtonMixin",
+    "SkinContainerMixin",
+    "SkinInventoryEntityMixin",
+    "SkinCreateWorldMixin",
+    "SkinEditBoxMixin",
+    "SkinListMixin",
+    "SkinScreenMixin",
+    "SkinSliderMixin",
+    "SkinTabButtonMixin",
+    "SkinTabsMixin",
+    "SkinTooltipMixin",
+    "SoundThreadMixin",
+    "TaczHitMarkMixin",
+    "TaczSoundMixin",
+    "TesArmorColourMixin",
+    "TesColumnMixin",
+    "TesTextParticleMixin",
+    "XaeroMapMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "min": 3,
+        "max": 5
+      },
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "name": "deadzone:tiers/uncommon",
+          "weight": 20
+        },
+        {
+          "type": "minecraft:loot_table",
+          "name": "deadzone:tiers/rare",
+          "weight": 40
+        },
+        {
+          "type": "minecraft:loot_table",
+          "name": "deadzone:tiers/epic",
+          "weight": 30
+        },
+        {
+          "type": "minecraft:loot_table",
+          "name": "deadzone:tiers/legendary",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "min": 3,
+        "max": 5
+      },
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "name": "deadzone:supplies"
+        }
+      ]
+    }
+  ]
+}

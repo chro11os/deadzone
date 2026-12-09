@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "deadzone:block/launch_beacon"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+build/
+.gradle/
+run/
+*.iml
+.idea/
+out/
+
+sfx-pack-*/
+backups/
+market/

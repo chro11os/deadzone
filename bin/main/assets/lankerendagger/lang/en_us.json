@@ -1,0 +1,15 @@
+{
+  "item.lankerendagger.item_group": "Daggers",
+  "item.lankerendagger.wooden_dagger": "Wooden Dagger",
+  "item.lankerendagger.stone_dagger": "Stone Dagger",
+  "item.lankerendagger.iron_dagger": "Iron Dagger",
+  "item.lankerendagger.golden_dagger": "Golden Dagger",
+  "item.lankerendagger.diamond_dagger": "Diamond Dagger",
+  "item.lankerendagger.netherite_dagger": "Netherite Dagger",
+  "entity.lankerendagger.wooden_dagger": "Wooden Dagger",
+  "entity.lankerendagger.stone_dagger": "Stone Dagger",
+  "entity.lankerendagger.iron_dagger": "Iron Dagger",
+  "entity.lankerendagger.golden_dagger": "Golden Dagger",
+  "entity.lankerendagger.diamond_dagger": "Diamond Dagger",
+  "entity.lankerendagger.netherite_dagger": "Netherite Dagger"
+}

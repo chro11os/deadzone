@@ -1,0 +1,56 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    { "rolls": 1, "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.5 } ], "entries": [
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:hk45\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:10}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:hk45_sup\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:17}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:p99_hak\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:15}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:p99_nohak\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:15}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:sgputer\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:6}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:sgputer2\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:6}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:southeastmomssecretweapon2\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:10}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:taurus\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:taurus2\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"daffas_arsenal:welrod\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:benelli_super\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:bo1_1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:colt_m1911x1\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:7}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:dual_hr\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:10}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:eb800\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:five_seven\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:20}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:glock40\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:18}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:glock40_normal\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:18}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:jrx\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:20}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:op1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:springfield_m1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:srz_2011\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:16}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"elitex:trs_bull\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:b93r\",GunFireMode:\"BURST\",GunCurrentAmmoCount:20}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:cz75\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:16}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:db_short\",GunFireMode:\"BURST\",GunCurrentAmmoCount:2}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:glock_17\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:17}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:hk_mk23\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:12}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:m1897\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:5}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:m1911\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:7}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:m870\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:5}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:m9a4\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:17}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:p320\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:12}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:taurus943\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8}" } ] },
+        { "type": "minecraft:item", "name": "tacz:modern_kinetic_gun", "functions": [ { "function": "minecraft:set_nbt", "tag": "{GunId:\"tacz:tec_9\",GunFireMode:\"AUTO\",GunCurrentAmmoCount:20}" } ] }
+    ] },
+    { "rolls": 1, "entries": [
+        { "type": "minecraft:item", "name": "tacz:ammo", "functions": [ { "function": "minecraft:set_nbt", "tag": "{AmmoId:\"tacz:45acp\"}" }, { "function": "minecraft:set_count", "count": { "min": 15, "max": 30 } } ] },
+        { "type": "minecraft:item", "name": "tacz:ammo", "functions": [ { "function": "minecraft:set_nbt", "tag": "{AmmoId:\"tacz:9mm\"}" }, { "function": "minecraft:set_count", "count": { "min": 15, "max": 30 } } ] },
+        { "type": "minecraft:item", "name": "tacz:ammo", "functions": [ { "function": "minecraft:set_nbt", "tag": "{AmmoId:\"tacz:12g\"}" }, { "function": "minecraft:set_count", "count": { "min": 15, "max": 30 } } ] },
+        { "type": "minecraft:item", "name": "tacz:ammo", "functions": [ { "function": "minecraft:set_nbt", "tag": "{AmmoId:\"daffas_arsenal:water\"}" }, { "function": "minecraft:set_count", "count": { "min": 15, "max": 30 } } ] },
+        { "type": "minecraft:item", "name": "tacz:ammo", "functions": [ { "function": "minecraft:set_nbt", "tag": "{AmmoId:\"daffas_arsenal:500\"}" }, { "function": "minecraft:set_count", "count": { "min": 15, "max": 30 } } ] },
+        { "type": "minecraft:item", "name": "tacz:ammo", "functions": [ { "function": "minecraft:set_nbt", "tag": "{AmmoId:\"elitex:trs_bull_ammo\"}" }, { "function": "minecraft:set_count", "count": { "min": 15, "max": 30 } } ] },
+        { "type": "minecraft:item", "name": "tacz:ammo", "functions": [ { "function": "minecraft:set_nbt", "tag": "{AmmoId:\"elitex:five_seven_ammo\"}" }, { "function": "minecraft:set_count", "count": { "min": 15, "max": 30 } } ] },
+        { "type": "minecraft:item", "name": "tacz:ammo", "functions": [ { "function": "minecraft:set_nbt", "tag": "{AmmoId:\"tacz:22wmr\"}" }, { "function": "minecraft:set_count", "count": { "min": 15, "max": 30 } } ] }
+    ] },
+    { "rolls": 1, "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.35 } ], "entries": [
+        { "type": "minecraft:item", "name": "bodyhealthsystem:plaster", "weight": 3 },
+        { "type": "minecraft:item", "name": "bodyhealthsystem:medkit", "weight": 1 }
+    ] }
+  ]
+}

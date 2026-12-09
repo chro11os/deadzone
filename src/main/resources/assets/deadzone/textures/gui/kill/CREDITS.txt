@@ -1,0 +1,18 @@
+Kill banner and medal icons are from game-icons.net (https://game-icons.net), licensed CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/). They were recoloured to white on transparent and resized.
+
+kill.png         "death skull" by sbed
+headshot.png     "skull crack" by Lorc
+knocked.png      "knockout" by Skoll
+first_blood.png  "blood" by Skoll
+longshot.png     "telescope" by Delapouite
+point_blank.png  "pistol gun" by John Colburn
+ambush.png       "hidden" by Lorc
+revenge.png      "bloody sword" by Lorc
+close_call.png   "pierced heart" by Lorc
+mid_air.png      "feathered wing" by Lorc
+sky_kill.png     "angel wings" by Lorc
+boss_slayer.png  "crowned skull" by Lorc
+spree.png        "skull crossed bones" by Lorc
+unstoppable.png  "flame" by Carl Olsen
+godlike.png      "laurel crown" by Lorc
