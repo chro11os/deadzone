@@ -4,7 +4,6 @@
   "package": "dev.deadzone.mixin.client",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "DisguiseSkinMixin",
     "AnvilScreenMixin",
     "CameraMixin",
     "GuiMixin",
@@ -24,10 +23,18 @@
     "SkinTooltipMixin",
     "SoundThreadMixin",
     "TaczHitMarkMixin",
+    "TaczOverclockClientMixin",
+    "TaczOverclockClientReloadMixin",
+    "TaczShotgunSprintMixin",
     "TaczSoundMixin",
     "TesArmorColourMixin",
+    "TesActivationMixin",
     "TesColumnMixin",
+    "TesDamageSumMixin",
+    "TesHealthTrailMixin",
+    "TesParticleLifeMixin",
     "TesTextParticleMixin",
+    "WallRunMixin",
     "XaeroMapMixin"
   ],
   "injectors": {

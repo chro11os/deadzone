@@ -13,14 +13,12 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 abstract class SkinTabsMixin {
     @Redirect(method = "render", require = 0, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"))
     private void deadzone$bar(GuiGraphics g, int x0, int y0, int x1, int y1, int color) {
-        g.fillGradient(x0, y0, x1, y1, 0xFF3E5F80, 0xFF16283A);
-        g.fill(x0, y0, x1, y0 + 1, 0x60FFFFFF);
+        Skin.box(g, x0 - 8, y0 - 8, x1 + 8, y1, 0xFF1F3A55, Skin.STEEL_LINE);
     }
 
     @Redirect(method = "render", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIFFIIII)V"))
     private void deadzone$line(GuiGraphics g, ResourceLocation tex, int x, int y, float u, float v, int w, int h, int tw, int th) {
-        g.fill(x, y, x + w, y + 1, Skin.STEEL_LINE);
-        g.fill(x, y + 1, x + w, y + 2, 0xFF000000);
+        // the strip's own border is the line
     }
 }

@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 final class ExitBeams {
     private static final ResourceLocation BEAM = new ResourceLocation("textures/entity/beacon_beam.png");
     private static final double MAX_DRAW = 128;
+    private static final int BEAM_HEIGHT = 400; // was level height + 512 (~900); still reaches y 336 from the world floor
     private static final float[] GREEN = {0.33f, 1f, 0.33f}; // same green as the compass markers
 
     static void register() { WorldRenderEvents.AFTER_ENTITIES.register(ExitBeams::render); }
@@ -45,7 +46,7 @@ final class ExitBeams {
         float radius = (float) (0.2 + 0.005 * dist * k); // 0.2 up close, ~0.84 at the far cap
         ps.pushPose();
         ps.translate(dx * k - 0.5, mc.level.getMinBuildHeight() - cam.y, dz * k - 0.5); // renderBeaconBeam centres itself on +0.5
-        BeaconRenderer.renderBeaconBeam(ps, buffers, BEAM, ctx.tickDelta(), 1f, mc.level.getGameTime(), 0, mc.level.getHeight() + 512, color, radius, radius * 1.3f);
+        BeaconRenderer.renderBeaconBeam(ps, buffers, BEAM, ctx.tickDelta(), 1f, mc.level.getGameTime(), 0, BEAM_HEIGHT, color, radius, radius * 1.3f);
         ps.popPose();
     }
 

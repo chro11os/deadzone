@@ -63,8 +63,6 @@ public class Deadzone implements ModInitializer {
     static final Supplier<Feature<NoneFeatureConfiguration>> RUINED_HOUSE = reg(BuiltInRegistries.FEATURE, "ruined_house", new RuinFeature(false));
     static final Supplier<Feature<NoneFeatureConfiguration>> MILITARY_CACHE = reg(BuiltInRegistries.FEATURE, "military_cache", new RuinFeature(true));
 
-    static final Supplier<MobEffect> BLEEDING = reg(BuiltInRegistries.MOB_EFFECT, "bleeding", new Bleeding());
-
     /** Lives in DzAttributes: it must exist before vanilla builds the player's attributes, which happens before mod init. */
     static final Supplier<Attribute> BALLISTIC_RESISTANCE = () -> DzAttributes.BALLISTIC_RESISTANCE;
 
@@ -78,6 +76,9 @@ public class Deadzone implements ModInitializer {
     static final Supplier<Block> ROULETTE = reg(BuiltInRegistries.BLOCK, "roulette",
             new Roulette.TableBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD)));
     static final Supplier<Item> ROULETTE_ITEM = reg(BuiltInRegistries.ITEM, "roulette", new BlockItem(ROULETTE.get(), new Item.Properties()));
+    static final Supplier<Block> FACTION_DESK = reg(BuiltInRegistries.BLOCK, "faction_desk",
+            new Faction.DeskBlock(BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD)));
+    static final Supplier<Item> FACTION_DESK_ITEM = reg(BuiltInRegistries.ITEM, "faction_desk", new BlockItem(FACTION_DESK.get(), new Item.Properties()));
     static final Supplier<Block> ENCHANTER = reg(BuiltInRegistries.BLOCK, "enchanter",
             new Enchanter.AnvilBlock(BlockBehaviour.Properties.of().strength(5f, 1200f).sound(SoundType.ANVIL).noOcclusion()));
     static final Supplier<Item> ENCHANTER_ITEM = reg(BuiltInRegistries.ITEM, "enchanter", new BlockItem(ENCHANTER.get(), new Item.Properties()));
@@ -97,6 +98,15 @@ public class Deadzone implements ModInitializer {
         EntityType<Hologram> type = FabricEntityTypeBuilder.<Hologram>createMob().spawnGroup(MobCategory.MISC).entityFactory(Hologram::new)
                 .dimensions(EntityDimensions.scalable(0.6f, 1.8f)).trackRangeChunks(10).defaultAttributes(Hologram::attributes).build();
         return reg(BuiltInRegistries.ENTITY_TYPE, "hologram", type);
+    }
+
+    /** Workers, the trader and the quest giver on your base. */
+    static final Supplier<EntityType<BaseBot>> BASE_BOT = baseBot();
+
+    private static Supplier<EntityType<BaseBot>> baseBot() {
+        EntityType<BaseBot> type = FabricEntityTypeBuilder.<BaseBot>createMob().spawnGroup(MobCategory.MISC).entityFactory(BaseBot::new)
+                .dimensions(EntityDimensions.scalable(0.6f, 1.8f)).trackRangeChunks(8).defaultAttributes(BaseBot::attributes).build();
+        return reg(BuiltInRegistries.ENTITY_TYPE, "base_bot", type);
     }
 
     private static final List<Item> SPAWN_EGGS = new ArrayList<>();
@@ -135,6 +145,7 @@ public class Deadzone implements ModInitializer {
             entries.accept(LAUNCH_BEACON_ITEM.get());
             entries.accept(SHOP_ITEM.get());
             entries.accept(ROULETTE_ITEM.get());
+            entries.accept(FACTION_DESK_ITEM.get());
             entries.accept(ENCHANTER_ITEM.get());
             entries.accept(CASH.get());
             entries.accept(FLASHLIGHT.get());
@@ -156,6 +167,7 @@ public class Deadzone implements ModInitializer {
         RaidEvents.register();
         Contracts.register();
         Roulette.register();
+        Faction.register();
         Clans.register();
         Abilities.register();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(Base::tick);

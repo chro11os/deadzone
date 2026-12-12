@@ -101,6 +101,11 @@ public final class DeadzoneClient implements ClientModInitializer {
             client.execute(() -> RaidEvents.Client.airdrop = pos);
         });
         ClientPlayNetworking.registerGlobalReceiver(Roulette.OPEN, (client, handler, buf, sender) -> client.execute(Roulette.Client::open));
+        ClientPlayNetworking.registerGlobalReceiver(Faction.STATE, (client, handler, buf, sender) -> {
+            boolean open = buf.readBoolean();
+            Faction.FactionView view = Faction.FactionView.read(buf);
+            client.execute(() -> FactionScreen.onState(open, view));
+        });
         ClientPlayNetworking.registerGlobalReceiver(Roulette.RESULT, (client, handler, buf, sender) -> {
             int n = buf.readVarInt();
             boolean won = buf.readBoolean();
@@ -112,12 +117,15 @@ public final class DeadzoneClient implements ClientModInitializer {
         ExitBeams.register();
         AimAssist.register();
         AbilityClient.register();
+        CardsClient.register();
+        CameraKey.register();
         MoveSounds.register();
         StationLabels.register();
         net.minecraft.client.gui.screens.MenuScreens.register(Enchanter.TYPE, Enchanter.Screen::new);
         net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register(Enchanter::tooltip);
         net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register(Rarity::tooltip); // after Enchanter, so it ends up right under the name
         HudRenderCallback.EVENT.register(HitFeedback.Client::render);
+        HudRenderCallback.EVENT.register(ProgressRing::render);
         ClientPlayNetworking.registerGlobalReceiver(Medals.PACKET, (client, handler, buf, sender) -> Medals.Client.onPacket(buf));
         HudRenderCallback.EVENT.register(Medals.Client::render);
         HudRenderCallback.EVENT.register(Career::render);
@@ -158,6 +166,16 @@ public final class DeadzoneClient implements ClientModInitializer {
         });
         gunman(Deadzone.SOLDIER.get());
         gunman(Deadzone.BANDIT.get());
+        // Base bots: a stock skin per worker, fixed ones for the trader and the quest giver.
+        EntityRendererRegistry.register(Deadzone.BASE_BOT.get(), ctx -> new HumanoidMobRenderer<BaseBot, HumanoidModel<BaseBot>>(ctx, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER)), 0.5f) {
+            @Override
+            public ResourceLocation getTextureLocation(BaseBot b) {
+                String role = b.role();
+                String[] workers = {"steve", "kai", "noor", "sunny", "ari", "efe"};
+                String name = role.equals("trader") ? "makena" : role.equals("quest") ? "zuri" : workers[Math.floorMod(b.getUUID().hashCode(), workers.length)];
+                return new ResourceLocation("textures/entity/player/wide/" + name + ".png");
+            }
+        });
         // The Hologram skill: you, in your own skin and gear.
         EntityRendererRegistry.register(Deadzone.HOLOGRAM.get(), ctx -> new HumanoidMobRenderer<Hologram, HumanoidModel<Hologram>>(ctx, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER)), 0.5f) {
             {
@@ -269,6 +287,8 @@ public final class DeadzoneClient implements ClientModInitializer {
         return profile == PENDING ? fallback : Minecraft.getInstance().getSkinManager().getInsecureSkinLocation(profile);
     }
 
+    static boolean aiming() { return aimKey != null && aimKey.isDown(); }
+
     private static KeyMapping aimKey;
     private static boolean aimKeySearched;
 
@@ -288,6 +308,10 @@ public final class DeadzoneClient implements ClientModInitializer {
         boolean down = mc.screen == null && key.getValue() != -1 && (key.getType() == InputConstants.Type.MOUSE
                 ? GLFW.glfwGetMouseButton(win, key.getValue()) == GLFW.GLFW_PRESS
                 : InputConstants.isKeyDown(win, key.getValue()));
-        aimKey.setDown(down);
+        // Only clear what we set, so a controller (Controlify) holding the aim binding isn't cancelled every tick.
+        if (down) { aimKey.setDown(true); aimKeyOurs = true; }
+        else if (aimKeyOurs) { aimKey.setDown(false); aimKeyOurs = false; }
     }
+
+    private static boolean aimKeyOurs;
 }

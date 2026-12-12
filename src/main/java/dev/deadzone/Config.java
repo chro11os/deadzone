@@ -90,13 +90,11 @@ final class Config {
     static final ForgeConfigSpec.DoubleValue EXTRACT_PAY_PER_BLOCK = B.comment("Extraction pay per block of distance from your bed.")
             .defineInRange("extractPayPerBlock", 0.05, 0.0, 100.0);
 
-    static final ForgeConfigSpec.DoubleValue BLEED_CHANCE = B.comment("Chance a hit from a soldier or bandit makes a player bleed. 0 disables bleeding.")
-            .defineInRange("bleedChance", 0.25, 0.0, 1.0);
-    static final ForgeConfigSpec.IntValue BLEED_SECONDS = B.comment("How long bleeding lasts if not bandaged. It deals 1 damage every 2 seconds.")
-            .defineInRange("bleedSeconds", 30, 1, 600);
+    static final ForgeConfigSpec.IntValue RAID_FEE = B.comment("Flat cost of a raid, taken when you deploy, the same at any balance. 0 = free raids. You never pay more than you have, so being broke never locks you out of raids.")
+            .defineInRange("raidFee", 100, 0, 100000);
 
     static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> BALLISTIC_RESISTANCE_PER_PIECE = B
-            .comment("Armor perk: percent of damage from soldiers and bandits (and bleed chance) ignored, per armor piece worn.",
+            .comment("Armor perk: percent of damage from soldiers and bandits ignored, per armor piece worn.",
                     "Order: leather, chain, iron, diamond, netherite. Four pieces add up, capped at 90.")
             .defineList("ballisticResistancePerPiece", List.of(3, 5, 6, 8, 10), o -> o instanceof Integer);
     static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> BONUS_HEALTH_PER_PIECE = B
@@ -168,12 +166,35 @@ final class Config {
             .comment("How high players walk up without jumping, in blocks. Vanilla is 0.6 (slabs, not full blocks).")
             .defineInRange("stepHeight", 1.0, 0.6, 2.0);
 
+    static final ForgeConfigSpec.BooleanValue WALL_RUN = B
+            .comment("Run along walls while airborne: hold forward or jump next to a wall at speed. Jump to kick off it.")
+            .define("wallRun", true);
+    static final ForgeConfigSpec.DoubleValue WALL_RUN_MIN_SPEED = B
+            .comment("Horizontal speed (blocks per tick) needed to grab a wall.")
+            .defineInRange("wallRunMinSpeed", 0.20, 0.0, 2.0);
+    static final ForgeConfigSpec.IntValue WALL_RUN_MAX_TICKS = B.comment("Longest wall run, in ticks.")
+            .defineInRange("wallRunMaxTicks", 60, 1, 400);
+    static final ForgeConfigSpec.DoubleValue WALL_RUN_GRAVITY = B
+            .comment("Downward speed while on a wall, in blocks per tick. 0 holds you level.")
+            .defineInRange("wallRunGravity", 0.01, 0.0, 0.5);
+    static final ForgeConfigSpec.DoubleValue WALL_RUN_JUMP_UP = B.comment("Upward speed of a wall jump.")
+            .defineInRange("wallRunJumpUp", 0.42, 0.0, 2.0);
+    static final ForgeConfigSpec.DoubleValue WALL_RUN_JUMP_OUT = B.comment("Speed a wall jump pushes you away from the wall.")
+            .defineInRange("wallRunJumpOut", 0.35, 0.0, 2.0);
+    static final ForgeConfigSpec.IntValue WALL_RUN_COOLDOWN_TICKS = B.comment("Ticks after a wall jump before you can grab a wall again.")
+            .defineInRange("wallRunCooldownTicks", 10, 0, 200);
+    static final ForgeConfigSpec.DoubleValue WALL_RUN_TILT_DEGREES = B.comment("Camera roll toward the wall while wall running. 0 disables.")
+            .defineInRange("wallRunTiltDegrees", 12.0, 0.0, 45.0);
+
     static final ForgeConfigSpec.DoubleValue AIM_ASSIST_STRENGTH = B
             .comment("How hard aim assist pulls toward an enemy while you aim or fire a gun. Higher = stickier. 0 disables.")
-            .defineInRange("aimAssistStrength", 6.0, 0.0, 30.0);
+            .defineInRange("aimAssistStrength", 0.12, 0.0, 30.0);
     static final ForgeConfigSpec.DoubleValue AIM_ASSIST_ANGLE = B
             .comment("Aim assist only picks up enemies within this many degrees of your crosshair.")
             .defineInRange("aimAssistAngle", 8.0, 1.0, 45.0);
+    static final ForgeConfigSpec.IntValue PLAYER_BULLET_SPEED = B
+            .comment("Player bullets fly at least this fast, with no drop, so they hit where you aim (about hitscan). Soldiers and bandits keep the gun's own drop and speed. Explosive guns are unaffected. TaCZ moves a bullet speed*2/20 blocks a tick.")
+            .defineInRange("playerBulletSpeed", 1000, 100, 3000);
 
     static final ForgeConfigSpec.BooleanValue STAMINA = B
             .comment("Sprint stamina: sprinting and jumping drain it, and running out stops sprinting until it's back to 30%.")
@@ -224,8 +245,8 @@ final class Config {
             .defineInRange("zoneDamagePerBlock", 0.2, 0.0, 10.0);
     static final ForgeConfigSpec.DoubleValue ENEMY_ZONE_DAMAGE = B
             .comment("Extra damage soldiers and bandits take outside the zone, as a multiple of what you take (0 = same as you).",
-                    "They have 60 HP, so without this the zone barely hurts them.")
-            .defineInRange("enemyZoneDamageMultiplier", 4.0, 0.0, 50.0);
+                    "They have 60 HP, so without this the zone barely hurts them. Armor doesn't help, and the zone never knocks them down: it just kills.")
+            .defineInRange("enemyZoneDamageMultiplier", 10.0, 0.0, 50.0);
     static final ForgeConfigSpec.IntValue ZONE_REVEAL_AT = B
             .comment("Endgame: once this few players are left (you included), or the final circle starts closing,",
                     "every enemy left glows through walls and comes for you, so nobody can hide in a building and stall the match.")
@@ -241,15 +262,96 @@ final class Config {
             .comment("Tournament titles shown on the Tab screen and in /stats, each with a totem icon, e.g. \"DZCT Champion (2021)\".")
             .defineList("tournamentMedals", List.of(), o -> o instanceof String);
 
-    /** Skill cooldowns, one key each: cooldown_rewind, cooldown_swap, ... (Send home is once per raid). */
+    /** Skill cooldowns, one key each: cooldown_rewind, cooldown_swap, ... (Avoid has no cooldown: its charges are orbs). */
     static final java.util.Map<Abilities.Skill, ForgeConfigSpec.IntValue> COOLDOWNS = new java.util.EnumMap<>(Abilities.Skill.class);
 
     static {
         for (Abilities.Skill s : Abilities.Skill.values())
-            if (s != Abilities.Skill.SEND_HOME)
+            if (s.cooldown > 0)
                 COOLDOWNS.put(s, B.comment("Seconds before " + s.title + " can be used again.")
                         .defineInRange("cooldown_" + s.name().toLowerCase(java.util.Locale.ROOT), s.cooldown, 0, 600));
     }
+
+    /** Ability numbers (player values): key, default, what it is. Read with {@link #num}. Seconds unless the text says otherwise; fractions like 0.2 are 20%. */
+    private static final Object[][] NUMS = {
+            {"mark_seconds", 15, "How long a mark lasts (Remark, Grudge, Contagion, Sonar Pulse, Snare)."},
+            {"remark_damage", 0.20, "Remark: extra damage to the marked target."},
+            {"remark_heal", 0.5, "Remark: HP regained per hit on the marked target."},
+            {"remark_kill_speed", 0.10, "Remark: move speed gained for killing the marked target."},
+            {"remark_kill_speed_seconds", 4, "Remark: how long that speed lasts."},
+            {"madness_seconds", 6, "Madness: duration."},
+            {"madness_speed", 0.60, "Madness: move speed bonus."},
+            {"madness_jump_level", 1, "Madness: Jump Boost level (1 is about +24% jump height)."},
+            {"madness_regen_seconds", 5, "Madness: regeneration lasts this long."},
+            {"avoid_max", 5, "Avoid: most charges you can hold. Each kill adds one."},
+            {"avoid_seconds", 1.5, "Avoid: untargetable time after spending a charge."},
+            {"avoid_speed", 0.40, "Avoid: move speed bonus while untargetable."},
+            {"tank_seconds", 8, "Tank it bro: duration."},
+            {"tank_armor", 0.20, "Tank it bro: armor bonus."},
+            {"tank_regen", 1.0, "Tank it bro: HP regained per second."},
+            {"tank_firing_slow", 0.15, "Tank it bro: move speed lost while firing."},
+            {"hellfire_launch", 2.2, "Hell fire: launch speed upward, in blocks per tick."},
+            {"hellfire_radius", 5, "Hell fire: landing blast radius."},
+            {"hellfire_stun_seconds", 2, "Hell fire: stun time on enemies in the blast."},
+            {"hellfire_damage", 12, "Hell fire: blast damage."},
+            {"charge_distance", 8, "Charge: dash length in blocks."},
+            {"charge_stun_seconds", 1, "Charge: stagger time on the first enemy hit."},
+            {"ghost_seconds", 4, "Ghost Step: duration."},
+            {"cloak_seconds", 4, "Cloak: duration."},
+            {"decoy_seconds", 6, "Decoy: how long it makes noise."},
+            {"decoy_range", 20, "Decoy: how far you can throw it."},
+            {"decoy_hear_range", 48, "Decoy: enemies this close come to investigate."},
+            {"sonar_radius", 30, "Sonar Pulse: reveal radius."},
+            {"sonar_seconds", 3, "Sonar Pulse: reveal time."},
+            {"panic_radius", 10, "Panic Round: allies of the hit enemy within this range flee."},
+            {"panic_seconds", 3, "Panic Round: flee time."},
+            {"panic_armed_seconds", 30, "Panic Round: how long the loaded round waits for a hit."},
+            {"bait_seconds", 3, "Bait: duration."},
+            {"bait_reduction", 0.40, "Bait: damage you take less."},
+            {"bait_noise", 3, "Bait: how much farther enemies hear you."},
+            {"bait_radius", 48, "Bait: enemies this close that know about you switch to you."},
+            {"overclock_rate", 0.40, "Overclock: fire rate bonus for the magazine."},
+            {"barricade_seconds", 8, "Barricade: how long the wall stands."},
+            {"snare_root_seconds", 2, "Snare: root time."},
+            {"snare_max", 2, "Snare: traps out at once."},
+            {"snare_life_seconds", 120, "Snare: how long an untriggered trap stays."},
+            {"flash_radius", 6, "Flashbang: blind radius."},
+            {"flash_seconds", 3, "Flashbang: how long enemies can't see."},
+            {"grapple_range", 25, "Grapple: max distance to the block."},
+            {"execute_threshold", 0.25, "Execute: enemy health share below which it kills."},
+            {"execute_refund", 0.5, "Execute: share of the cooldown given back on the kill."},
+            {"execute_armed_seconds", 15, "Execute: how long the next shot waits."},
+            {"tinker_cooldown", 0.10, "Tinker: ability cooldowns shorter by this much."},
+            {"risk_armor", 0.30, "Risk it: armor lost."},
+            {"risk_damage", 0.30, "Risk it: damage gained."},
+            {"kinetic_radius", 5, "Kinetic: shockwave radius."},
+            {"kinetic_min_fall", 3, "Kinetic: shortest fall that makes a shockwave, in blocks."},
+            {"kinetic_damage_per_block", 1.5, "Kinetic: shockwave damage per block fallen."},
+            {"momentum_max", 0.25, "Momentum: top damage bonus."},
+            {"momentum_speed", 0.9, "Momentum: horizontal speed (blocks per tick) that gives the top bonus."},
+            {"patience_seconds", 2, "Hunter's Patience: time without firing."},
+            {"patience_bonus", 1.0, "Hunter's Patience: extra damage on the next shot."},
+            {"second_wind_health", 0.25, "Second Wind: health share below which it works."},
+            {"overwatch_bonus", 0.20, "Overwatch: extra damage to enemies that haven't detected you."},
+            {"afterimage_seconds", 2, "Afterimage: how long the copy stays."},
+            {"scavenger_rounds", 15, "Scavenger: rounds in the ammo pickup."},
+            {"scavenger_apple_chance", 0.5, "Scavenger: chance of an enchanted golden apple pickup."},
+            {"scavenger_seconds", 10, "Scavenger: how long pickups last."},
+            {"adrenaline_speed", 0.20, "Adrenaline: move speed bonus."},
+            {"adrenaline_seconds", 2, "Adrenaline: how long it lasts."},
+            {"adrenaline_cooldown", 5, "Adrenaline: seconds before it can trigger again."},
+            {"last_stand_seconds", 1, "Last Stand: invulnerable time after it triggers."},
+            {"vampire_heal", 4, "Vampire: HP healed per kill."},
+    };
+    private static final java.util.Map<String, ForgeConfigSpec.DoubleValue> NUM = new java.util.HashMap<>();
+
+    static {
+        for (Object[] n : NUMS)
+            NUM.put((String) n[0], B.comment((String) n[2]).defineInRange("ability_" + n[0], ((Number) n[1]).doubleValue(), 0, 10000));
+    }
+
+    /** An ability number from deadzone-common.toml ("ability_" + key). */
+    static double num(String key) { return NUM.get(key).get(); }
 
     static final ForgeConfigSpec SPEC = B.build();
 

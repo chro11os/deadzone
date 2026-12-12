@@ -5,6 +5,13 @@ run/
 .idea/
 out/
 
-sfx-pack-*/
+bin/
+logs/
 backups/
-market/
+nul
+**/nul
+sfx-pack-*/extracted/
+ui-pack-kenney/extracted/
+.classpath
+.project
+.settings/

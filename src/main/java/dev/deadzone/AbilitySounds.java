@@ -13,10 +13,9 @@ final class AbilitySounds {
     private static final Map<String, SoundEvent> ALL = new HashMap<>();
 
     static final String[] NAMES = {
-            "sk_rewind", "sk_swap", "sk_yank", "sk_anchor_set", "sk_anchor_snap", "sk_slam_dive", "sk_slam_hit", "sk_disguise",
-            "sk_turncoat", "sk_hologram", "sk_flare", "sk_bait", "sk_debt", "sk_debt_collect", "sk_blood", "sk_one_arm",
-            "sk_one_miss", "sk_double_arm", "sk_double_win", "sk_double_lose", "sk_home", "sk_ready",
-            "pa_thick", "pa_light", "pa_vampire", "pa_scavenger", "pa_recharge", "pa_quick",
+            "sk_rewind", "sk_swap", "sk_anchor_set", "sk_anchor_snap", "sk_slam_hit", "sk_ready",
+            "ui_click", "ui_confirm", "ui_complete", "ui_tick", "ui_data",
+            "pa_vampire",
             "mv_slide", "mv_jump", "mv_land", "mv_speed"};
 
     static void register() {

@@ -104,6 +104,9 @@ final class Enchanter {
         EnchantmentHelper.setEnchantments(m, s);
     }
 
+    /** Puts a gun enchantment on a gun directly (quest rewards), capped at its max. */
+    static void addGunEnch(ItemStack s, GunEnch g, int lvl) { s.getOrCreateTagElement(GUN_TAG).putInt(g.name(), Math.min(lvl, g.max)); }
+
     static long cost(int nextLevel) { return (long) Config.ENCHANT_COST.get() * nextLevel; }
 
     // ---- Max all: every enchantment that fits, to max, on everything you carry ----

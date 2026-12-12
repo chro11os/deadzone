@@ -369,27 +369,10 @@ final class Ranks {
             g.pose().popPose();
         }
 
-        /** Always-on career stats, middle of the left edge: label left, value right. Hidden with F1 or the F3 screen. */
+        /** Daily contracts, left edge. Hidden with F1 or the F3 screen. (The career stats panel that sat above them is gone; Tab still shows them.) */
         private static void statsPanel(GuiGraphics g, Font font, Minecraft mc) {
             if (mc.options.renderDebug) return;
-            long kills = stats[0], heads = stats[1], deaths = stats[2], raids = stats[3], extracts = stats[4];
-            String[][] rows = {
-                    {"K/D", String.format("%.2f", kills / (double) Math.max(1, deaths))},
-                    {"Kills", String.format("%,d", kills)},
-                    {"Headshots", kills == 0 ? "-" : Math.round(100.0 * heads / kills) + "%"},
-                    {"Deaths", String.format("%,d", deaths)},
-                    {"Raids", String.format("%,d", raids)},
-                    {"Extracted", raids == 0 ? "-" : Math.round(100.0 * extracts / raids) + "%"},
-                    {"Longest", stats[5] + " m"},
-            };
-            int w = 104, lineH = 10, h = rows.length * lineH + 6, x = 6, y = g.guiHeight() / 2 - h / 2 - 24; // raised to fit contracts below
-            Skin.hud(g, x, y, x + w, y + h);
-            for (int i = 0; i < rows.length; i++) {
-                int ry = y + 4 + i * lineH;
-                g.drawString(font, rows[i][0], x + 5, ry, 0xFFA0A0A0, false);
-                g.drawString(font, rows[i][1], x + w - 5 - font.width(rows[i][1]), ry, i == 0 ? 0xFF000000 | color(tier(rr)) : 0xFFFFFFFF, false);
-            }
-            Contracts.Client.render(g, font, x, y + h + 4, w);
+            Contracts.Client.render(g, font, 6, g.guiHeight() / 2 - 40, 104);
         }
 
         private static final int NETHERITE_RED = 0xE0303A, NETHERITE_PURPLE = 0x9B3FE0;

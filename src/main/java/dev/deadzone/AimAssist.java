@@ -67,6 +67,7 @@ final class AimAssist {
             if (!k.getName().equals(name)) continue;
             InputConstants.Key key = KeyBindingHelper.getBoundKeyOf(k);
             long window = mc.getWindow().getWindow();
+            if (k.isDown()) return true; // controller bindings set this without touching GLFW
             if (key.getValue() == -1) return false;
             return key.getType() == InputConstants.Type.MOUSE
                     ? GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS

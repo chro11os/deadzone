@@ -1,0 +1,9 @@
+{
+  "ui.button.click": {
+    "replace": true,
+    "sounds": [
+      "deadzone:ui_click_1",
+      "deadzone:ui_click_2"
+    ]
+  }
+}

@@ -139,7 +139,64 @@ const kits = [
   ], 900 + 200 + 5 * 25 + 3 * 500 + 120),
 ];
 
-const shop = { sellRatio: 0.4, cashValue: 10, guns, ammoMeds, armor, materials, kits, attachments, gear };
+// ---- Builds: shop guns with attachments already fitted, one per gun that has an allow list in its pack ----
+// Allowed attachments come from each gun's tacz_tags/attachments/allow_attachments/<gun>.json (tags nest as "#ns:name").
+const tagFiles = new Map<string, string>(); // "ns:name" -> file, for every tag in every pack
+for (const pack of readdirSync(tacz)) {
+  const data = join(tacz, pack, "data");
+  if (!existsSync(data)) continue;
+  for (const ns of readdirSync(data)) {
+    const base = join(data, ns, "tacz_tags/attachments");
+    const walk = (dir: string, rel: string) => { if (existsSync(dir)) for (const f of readdirSync(dir, { withFileTypes: true }))
+      f.isDirectory() ? walk(join(dir, f.name), rel + f.name + "/") : f.name.endsWith(".json") && tagFiles.set(`${ns}:${rel}${f.name.slice(0, -5)}`, join(dir, f.name)); };
+    walk(base, "");
+  }
+}
+const expand = (id: string, seen = new Set<string>()): string[] => {
+  if (!id.startsWith("#")) return [id];
+  const file = tagFiles.get(id.slice(1));
+  if (!file || seen.has(id)) return [];
+  seen.add(id);
+  return (JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, "").replace(/^\s*\/\/.*$/gm, "").replace(/,(\s*\])/g, "$1")) as string[]).flatMap(e => expand(e, seen));
+};
+const attType = new Map(packIds("attachments").map(({ id, file }) => [id, /"type"\s*:\s*"([^"]+)"/.exec(readFileSync(file, "utf8"))?.[1] ?? ""]));
+const attPrice = new Map(attachments.map(a => [/AttachmentId:"([^"]+)"/.exec(a.nbt)![1], a.price]));
+const gunTypes = (gunId: string) => { // slots the gun opens, from its data file
+  const [ns, id] = gunId.split(":");
+  for (const pack of readdirSync(tacz)) {
+    const index = join(tacz, pack, "data", ns, "index/guns", id + ".json");
+    if (!existsSync(index)) continue;
+    const [dns, dname] = /"data"\s*:\s*"([^"]+)"/.exec(readFileSync(index, "utf8"))![1].split(":");
+    for (const p2 of readdirSync(tacz)) {
+      const f = join(tacz, p2, "data", dns, "data/guns", dname + ".json");
+      if (existsSync(f)) return new Set([.../"allow_attachment_types"\s*:\s*\[([^\]]*)\]/.exec(readFileSync(f, "utf8"))?.[1].matchAll(/"([^"]+)"/g) ?? []].map(m => m[1]));
+    }
+  }
+  return new Set<string>();
+};
+const builds: object[] = [];
+for (const tier of ORDER) for (const g of guns[tier] as { nbt: string; price: number }[]) {
+  const gunId = /GunId:"([^"]+)"/.exec(g.nbt)![1];
+  const allowFile = tagFiles.get("tacz:allow_attachments/" + gunId.split(":")[1]) ?? tagFiles.get(gunId.split(":")[0] + ":allow_attachments/" + gunId.split(":")[1]);
+  if (!allowFile) continue;
+  const allowed = [...new Set(expand("#" + [...tagFiles].find(([, f]) => f === allowFile)![0]))].filter(a => attType.has(a));
+  const slots = gunTypes(gunId);
+  const pick = (type: string, prefer: RegExp) => slots.has(type) ? allowed.filter(a => attType.get(a) === type && !a.includes("oem_")).sort()
+    .sort((a, b) => Number(prefer.test(b)) - Number(prefer.test(a))).at(tier === "legendary" || tier === "epic" ? -1 : 0) : undefined;
+  const parts: [string, string | undefined][] = [
+    ["SCOPE", pick("scope", tier === "uncommon" || tier === "rare" ? /sight_/ : /scope_/)],
+    ["MUZZLE", pick("muzzle", /silencer/)],
+    ["GRIP", pick("grip", /vertical/)],
+    ["EXTENDED_MAG", pick("extended_mag", /_[12]$/)],
+  ];
+  const fitted = parts.filter((p): p is [string, string] => !!p[1]);
+  if (fitted.length < 2) continue;
+  const nbt = g.nbt.replace(/}$/, "," + fitted.map(([slot, a]) => `Attachment${slot}:{id:"tacz:attachment",Count:1b,tag:{AttachmentId:"${a}"}}`).join(",") + "}");
+  const price = Math.round((g.price + fitted.reduce((n, [, a]) => n + (attPrice.get(a) ?? 0), 0) * 0.9) / 50) * 50;
+  builds.push({ item: "tacz:modern_kinetic_gun", nbt, count: 1, price });
+}
+
+const shop = { sellRatio: 0.4, cashValue: 10, guns, ammoMeds, armor, materials, kits, builds, attachments, gear };
 await Bun.write(join(root, "src/main/resources/deadzone/shop_default.json"), JSON.stringify(shop, null, 2) + "\n");
 console.log(Object.fromEntries(ORDER.map(t => [t, guns[t].length])), "ammo types:", ammoTier.size, "armor:", armor.length, "materials:", materials.length,
-  "attachments:", attachments.length, "unnamed:", attachments.filter(a => !a.name).length, "gear:", gear.length);
+  "attachments:", attachments.length, "unnamed:", attachments.filter(a => !a.name).length, "gear:", gear.length, "builds:", builds.length);

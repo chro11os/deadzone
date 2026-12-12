@@ -192,22 +192,8 @@ public class Gunman extends PathfinderMob implements Enemy {
 
     private boolean isEnemy(LivingEntity e) {
         // In a battle royale match they're all after you: their fights with each other happen off-screen in the kill feed.
-        if (turned()) return e instanceof Gunman g && g != this;
         if (e instanceof Hologram h) return h.fools(this);
-        return e instanceof Player p ? !hiddenFrom(p) && noticed(p) : e instanceof Gunman g && (g.turned() || g.bandit() != bandit() && !Zone.active(level()));
-    }
-
-    // ---- Turncoat (Abilities) ----
-
-    /** Fighting for the player until this game time. Not saved: a reload turns them back. */
-    private long turnedUntil;
-
-    boolean turned() { return turnedUntil > 0; }
-
-    void turn(int ticks) {
-        turnedUntil = level().getGameTime() + ticks;
-        setTarget(level().getEntitiesOfClass(Gunman.class, getBoundingBox().inflate(32), g -> g != this && g.isAlive() && !g.downed() && hasLineOfSight(g))
-                .stream().min(java.util.Comparator.comparingDouble(g -> distanceToSqr(g))).orElse(null));
+        return e instanceof Player p ? !hiddenFrom(p) && noticed(p) : e instanceof Gunman g && g.bandit() != bandit() && !Zone.active(level());
     }
 
     /**
@@ -219,10 +205,10 @@ public class Gunman extends PathfinderMob implements Enemy {
         if (Stealth.revealed(p)) return true;
         Vec3 to = new Vec3(p.getX() - getX(), 0, p.getZ() - getZ());
         double d = to.length();
-        if (d < 0.01 || Vec3.directionFromRotation(0, getYHeadRot()).dot(to.scale(1 / d)) >= VIEW_CONE_COS) return true;
         double speed = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo);
-        double hearing = speed > 0.25 || !p.onGround() ? 14 : speed > 0.05 ? 6 : 2;
-        return d < (Abilities.has(p, Abilities.Passive.LIGHT_FEET) ? hearing / 2 : hearing);
+        double hearing = (speed > 0.25 || !p.onGround() ? 14 : speed > 0.05 ? 6 : 2) * Abilities.noise(p);
+        if (Abilities.cloaked(p)) return d < hearing; // Cloak: only heard, never seen
+        return d < 0.01 || Vec3.directionFromRotation(0, getYHeadRot()).dot(to.scale(1 / d)) >= VIEW_CONE_COS || d < hearing;
     }
 
     // ---- Memory ----
@@ -250,7 +236,7 @@ public class Gunman extends PathfinderMob implements Enemy {
     /** Heard a gunshot, or a teammate called out a position: hunt that target there, unless already fighting someone else or seeing it firsthand. */
     void tipOff(LivingEntity target, Vec3 pos) {
         if (downed() || getTarget() != null && getTarget() != target) return;
-        if (target instanceof Player p && (turned() || Abilities.disguised(this, p))) return;
+        if (target instanceof Player p && Abilities.unseen(this, p)) return;
         if (target instanceof Gunman g && !canAttack(g)) return;
         if (getTarget() == target && lastSeen != null && level().getGameTime() - lastSeenAt < 10) return; // own eyes are better
         setTarget(target);
@@ -262,12 +248,11 @@ public class Gunman extends PathfinderMob implements Enemy {
     private static final double CALLOUT_RANGE = 32;
 
     private void callOut(LivingEntity target) {
-        if (turned()) return; // no help from their old side
         for (Gunman g : level().getEntitiesOfClass(Gunman.class, getBoundingBox().inflate(CALLOUT_RANGE),
                 g -> g != this && g.bandit() == bandit() && !g.downed())) g.tipOff(target, lastSeen);
     }
 
-    // ---- False flare (Abilities) ----
+    // ---- Lure (Abilities: Ghost Step, Decoy) ----
 
     private static final int LURE_TICKS = 240;
     private Vec3 lure;
@@ -275,7 +260,7 @@ public class Gunman extends PathfinderMob implements Enemy {
 
     /** Drop whatever they were doing and go and look, unless they have a target in plain view. */
     void lure(Vec3 at) {
-        if (turned() || downed() || getTarget() != null && getSensing().hasLineOfSight(getTarget())) return;
+        if (downed() || getTarget() != null && getSensing().hasLineOfSight(getTarget())) return;
         lure = at;
         lureUntil = level().getGameTime() + LURE_TICKS;
         setTarget(null);
@@ -292,7 +277,7 @@ public class Gunman extends PathfinderMob implements Enemy {
      */
     @Override
     public boolean hasLineOfSight(net.minecraft.world.entity.Entity e) {
-        if (e.level() != level()) return false;
+        if (e.level() != level() || level().getGameTime() < blindUntil) return false;
         Vec3 from = new Vec3(getX(), getEyeY(), getZ()), to = new Vec3(e.getX(), e.getEyeY(), e.getZ());
         return to.distanceTo(from) <= 128 && level().clip(new net.minecraft.world.level.ClipContext(from, to,
                 net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
@@ -305,7 +290,7 @@ public class Gunman extends PathfinderMob implements Enemy {
      * Firing a gun or starting an extraction gives you away for a while either way (Stealth.reveal).
      */
     boolean hiddenFrom(Player p) {
-        if (turned() || Abilities.disguised(this, p)) return true;
+        if (Abilities.unseen(this, p)) return true;
         if (Stealth.revealed(p)) return false;
         if (p.hasPose(Pose.SWIMMING) && !p.isInWater()) return true;
         if (!p.isCrouching()) return false;
@@ -324,9 +309,13 @@ public class Gunman extends PathfinderMob implements Enemy {
 
     boolean downed() { return downedTicks > 0; }
 
+    /** The zone kills outright: no knockdown (and no second bar of health to burn through) for anyone caught outside it. */
+    void noKnockdown() { knocked = true; }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         lastHit = source; // setHealth below has no source of its own
+        if (source.getEntity() instanceof net.minecraft.world.entity.player.Player) amount *= Cards.npcIn(this);
         boolean hurt = super.hurt(source, amount);
         if (hurt) flinch = true; // CombatGoal reacts: break the strafe rhythm, duck out of a peek
         return hurt;
@@ -402,10 +391,9 @@ public class Gunman extends PathfinderMob implements Enemy {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (downed()) tickDowned();
-        else tickSlide();
-        if (turned() && level().getGameTime() >= turnedUntil) {
-            turnedUntil = 0;
-            setTarget(null);
+        else {
+            tickSlide();
+            if (tickCount % 20 == 0) Cards.npcRegen(this);
         }
         if (getTarget() instanceof Hologram h && !h.fools(this)) setTarget(null);
         if (boss) {
@@ -422,9 +410,8 @@ public class Gunman extends PathfinderMob implements Enemy {
 
     @Override
     public boolean canAttack(LivingEntity target) {
-        if (turned() && target instanceof Player) return false;
-        // Never their own side, nobody else's during a match, unless one of the two has been turned.
-        if (target instanceof Gunman g && !turned() && !g.turned() && (g.bandit() == bandit() || Zone.active(level()))) return false;
+        // Never their own side, nobody else's during a match.
+        if (target instanceof Gunman g && (g.bandit() == bandit() || Zone.active(level()))) return false;
         return super.canAttack(target);
     }
 
@@ -450,6 +437,7 @@ public class Gunman extends PathfinderMob implements Enemy {
             if (!bandit()) dress(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET), -1);
         }
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(Config.ENEMY_HEALTH.get());
+        Cards.dealNpc(this, 1);
         setHealth(getMaxHealth());
         return super.finalizeSpawn(level, difficulty, reason, data, tag);
     }
@@ -510,7 +498,8 @@ public class Gunman extends PathfinderMob implements Enemy {
         setCustomName(bossName(GamerTags.random(random)));
         float health = 5 * Config.ENEMY_HEALTH.get();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
-        setHealth(health);
+        Cards.dealNpc(this, 2);
+        setHealth(getMaxHealth());
         setPersistenceRequired();
         setDropChance(EquipmentSlot.MAINHAND, 1f);
     }
@@ -571,7 +560,11 @@ public class Gunman extends PathfinderMob implements Enemy {
         tag.putInt("Downed", downedTicks);
         tag.putBoolean("Knocked", knocked);
         if (downedBy != null) tag.putUUID("DownedBy", downedBy);
+        tag.putIntArray("Cards", cards.stream().mapToInt(Enum::ordinal).toArray());
     }
+
+    /** Passive cards this enemy rolled (Cards). Health and armor ones are already in its attributes. */
+    final java.util.List<Cards.Card> cards = new java.util.ArrayList<>();
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
@@ -582,6 +575,8 @@ public class Gunman extends PathfinderMob implements Enemy {
         downedTicks = tag.getInt("Downed");
         knocked = tag.getBoolean("Knocked");
         downedBy = tag.hasUUID("DownedBy") ? tag.getUUID("DownedBy") : null;
+        cards.clear();
+        for (int i : tag.getIntArray("Cards")) if (i >= 0 && i < Cards.Card.values().length) cards.add(Cards.Card.values()[i]);
         if (downed()) setPose(Pose.SWIMMING);
     }
 
@@ -589,6 +584,19 @@ public class Gunman extends PathfinderMob implements Enemy {
     private long stunnedUntil;
 
     void stun(int ticks) { stunnedUntil = level().getGameTime() + ticks; }
+
+    /** Flashbang: can't see anything (they still hear and remember) until this game time. */
+    private long blindUntil;
+    /** Panic Round: running away from panicFrom instead of fighting until this game time. */
+    private long panicUntil;
+    private Vec3 panicFrom = Vec3.ZERO;
+
+    void blind(int ticks) { blindUntil = level().getGameTime() + ticks; }
+
+    void panic(int ticks, Vec3 from) {
+        panicUntil = level().getGameTime() + ticks;
+        panicFrom = from;
+    }
 
     // ---- AI ----
 
@@ -698,6 +706,12 @@ public class Gunman extends PathfinderMob implements Enemy {
             LivingEntity target = getTarget();
             if (target == null) return;
             long now = level().getGameTime();
+            if (now < panicUntil) { // Panic Round: run from where the shot came from
+                Vec3 away = position().subtract(panicFrom).multiply(1, 0, 1).normalize().scale(12);
+                setSprinting(true);
+                getNavigation().moveTo(getX() + away.x, getY(), getZ() + away.z, CHASE_SPEED);
+                return;
+            }
             boolean canSee = getSensing().hasLineOfSight(target), hit = flinch;
             flinch = false;
             if (memOf != target) lastSeen = null; // memory is about one target

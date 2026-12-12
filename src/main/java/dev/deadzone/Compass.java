@@ -15,6 +15,11 @@ final class Compass {
     static long[] exits = new long[0];
     /** Your money, sent by Bank.sync. Drawn right of the strip. */
     static long balance;
+    private static long moneyVal;
+    private static String moneyStr;
+    private static int headVal;
+    private static String headStr;
+    private static final String[] DIST = new String[1024]; // "123m" labels, filled lazily
 
     static void render(GuiGraphics g, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
@@ -55,13 +60,17 @@ final class Compass {
             g.drawString(font, zone, cx - font.width(zone) / 2, Y + 44, 0xFFFFFFFF, true);
         }
 
-        String money = String.format("$%,d", Roulette.Client.shownBalance(balance)); // held during a roulette spin
+        long shown = Roulette.Client.shownBalance(balance); // held during a roulette spin
+        if (moneyStr == null || shown != moneyVal) { moneyVal = shown; moneyStr = String.format("$%,d", shown); }
+        String money = moneyStr;
         Skin.hud(g, cx + HALF_WIDTH + 4, Y, cx + HALF_WIDTH + 10 + font.width(money), Y + 18);
         g.drawString(font, money, cx + HALF_WIDTH + 7, Y + 5, 0xFFE8B030, true);
 
         // Centre marker and exact heading underneath.
         g.fill(cx, Y + 10, cx + 1, Y + 18, 0xFFE8B030);
-        String h = Integer.toString(Math.round(bearing) % 360);
+        int hv = Math.round(bearing) % 360;
+        if (hv != headVal || headStr == null) { headVal = hv; headStr = Integer.toString(hv); }
+        String h = headStr;
         g.drawString(font, h, cx - font.width(h) / 2 + 1, Y + 21, 0xFFFFFFFF, true);
     }
 
@@ -73,7 +82,8 @@ final class Compass {
         int x = cx + Math.round(Math.max(-HALF_WIDTH, Math.min(HALF_WIDTH, delta * PX_PER_DEG)));
         int color = (Math.abs(delta * PX_PER_DEG) <= HALF_WIDTH ? 0xFF000000 : 0x99000000) | rgb;
         g.fill(x - 2, Y + 13, x + 3, Y + 18, color);
-        String s = Math.round(Math.sqrt(dx * dx + dz * dz)) + "m";
+        int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+        String s = dist >= 0 && dist < DIST.length ? (DIST[dist] != null ? DIST[dist] : (DIST[dist] = dist + "m")) : dist + "m";
         g.drawString(font, s, x - font.width(s) / 2, Y + 31, color, true);
     }
 

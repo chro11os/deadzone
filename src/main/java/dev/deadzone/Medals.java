@@ -116,7 +116,7 @@ final class Medals {
                 long age = now - s.at;
                 if (!s.sounded[0]) {
                     s.sounded[0] = true;
-                    var sound = s.medal.tier == Tier.GOLD ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.EXPERIENCE_ORB_PICKUP;
+                    var sound = s.medal.tier == Tier.GOLD ? AbilitySounds.get("ui_complete") : AbilitySounds.get("ui_confirm");
                     mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, s.medal.tier == Tier.SILVER ? 1.3f : 1f, s.medal.tier == Tier.GOLD ? 0.5f : 0.8f));
                 }
                 float p = Mth.clamp(age / (float) POP, 0, 1), q = p - 1;

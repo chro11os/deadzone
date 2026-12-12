@@ -44,40 +44,6 @@ public class LootBox extends Entity {
     boolean supplyDrop;
     /** Raid airdrop: the player whose beam points at it. Cleared the first time anyone opens it. */
     UUID airdropOwner;
-    /** Bait crate (Abilities): who planted it. Looks like loot, explodes when an enemy walks up. Never saved. */
-    private net.minecraft.server.level.ServerPlayer baitOwner;
-    private static final int BAIT_TICKS = 600;
-    private static final double BAIT_LURE = 24, BAIT_TRIGGER = 2.5;
-
-    void bait(net.minecraft.server.level.ServerPlayer owner) {
-        baitOwner = owner;
-        ticksLeft = BAIT_TICKS;
-        updateLabel();
-    }
-
-    boolean isBait() { return baitOwner != null; }
-
-    @Override
-    public boolean shouldBeSaved() { return !isBait() && super.shouldBeSaved(); }
-
-    private void tickBait(ServerLevel lvl) {
-        if (--ticksLeft <= 0) {
-            discard();
-            return;
-        }
-        if (ticksLeft % 20 == 0) updateLabel();
-        if (ticksLeft % 5 != 0) return;
-        for (Gunman g : lvl.getEntitiesOfClass(Gunman.class, getBoundingBox().inflate(BAIT_LURE), g -> g.isAlive() && !g.turned())) {
-            if (g.distanceTo(this) <= BAIT_TRIGGER) {
-                discard();
-                lvl.explode(this, lvl.damageSources().explosion(this, baitOwner), null, getX(), getY() + 0.3, getZ(), 4f, false,
-                        Level.ExplosionInteraction.NONE);
-                return;
-            }
-            if (g.getTarget() == null && ticksLeft % 20 == 0) g.getNavigation().moveTo(this, 1.0);
-        }
-    }
-
     public LootBox(EntityType<? extends LootBox> type, Level level) {
         super(type, level);
         setCustomNameVisible(true);
@@ -109,10 +75,6 @@ public class LootBox extends Entity {
         move(MoverType.SELF, getDeltaMovement());
         setDeltaMovement(getDeltaMovement().scale(onGround() ? 0.5 : 0.98));
         if (level().isClientSide) return;
-        if (isBait()) {
-            tickBait((ServerLevel) level());
-            return;
-        }
         if (supplyDrop && tickCount % 10 == 0 && level() instanceof ServerLevel lvl)
             lvl.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, getX(), getY() + 0.6, getZ(), 1, 0.1, 0, 0.1, 0.01);
         if (--ticksLeft <= 0 || (ticksLeft % 10 == 0 && items.isEmpty())) { airdropDone(false); discard(); }
@@ -121,7 +83,6 @@ public class LootBox extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (isBait()) return InteractionResult.PASS;
         if (!level().isClientSide) airdropDone(true);
         if (!level().isClientSide)
             player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ChestMenu(MenuType.GENERIC_9x3, id, inventory, items, 3),

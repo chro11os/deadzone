@@ -176,7 +176,7 @@ public final class Lobby extends Screen {
             long now = System.currentTimeMillis();
             if (!foundPlayed && now >= foundAt) {
                 foundPlayed = true;
-                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f));
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(AbilitySounds.get("ui_confirm"), 1f));
             }
             if (now >= joinAt) {
                 searchStart = -1;
@@ -237,13 +237,11 @@ public final class Lobby extends Screen {
 
     /** Steel title bar: logo, season tag, player count, server and ping, clock. Settings and Exit are widgets on top. */
     private void header(GuiGraphics g, int online) {
-        g.fillGradient(0, 0, width, HEADER, 0xFF3E5F80, 0xFF16283A);
-        g.fill(0, 0, width, 1, 0x60FFFFFF);
-        g.fill(0, HEADER - 1, width, HEADER, STEEL_LINE);
+        Skin.box(g, -8, -8, width + 8, HEADER, 0xFF1F3A55, STEEL_LINE); // edges off screen
         outlined(g, "DEAD ZONE", PAD, 4, 1.5f, GOLD);
         int x = PAD + Math.round(font.width("DEAD ZONE") * 1.5f) + 8;
         String season = "Season " + Ranks.SEASON;
-        g.fillGradient(x, 6, x + font.width(season) + 6, 17, 0xFFE05A3A, 0xFF9A2414);
+        Skin.box(g, x, 5, x + font.width(season) + 6, 18, 0xFFB03A22, 0xFFE8503C);
         g.drawString(font, season, x + 3, 8, WHITE, true);
         x += font.width(season) + 12;
         String count = String.format("%,d online", online);
@@ -286,18 +284,15 @@ public final class Lobby extends Screen {
         g.enableScissor(tagW, y, width, y + TICKER);
         g.drawString(font, NOTICES[i], (int) (width - pos), y + 2, 0xFFFFE08A, false);
         g.disableScissor();
-        g.fillGradient(0, y, tagW, y + TICKER, 0xFFE8503C, NOTICE);
+        Skin.box(g, -8, y, tagW, y + TICKER, 0xFFB03A22, 0xFFE8503C);
         g.drawString(font, tag, 4, y + 2, WHITE, true);
     }
 
     /** A titled window: black outline, steel gradient title bar, dark body. */
     private void window(GuiGraphics g, int x0, int y0, int x1, int y1, String title) {
-        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, 0xFF000000);
-        g.fill(x0, y0, x1, y1, BODY);
-        g.fillGradient(x0, y0, x1, y0 + 12, 0xFF3E6A94, 0xFF1C3550);
-        g.fill(x0, y0, x1, y0 + 1, 0x70FFFFFF);
-        g.fill(x0, y0 + 12, x1, y0 + 13, STEEL_LINE);
-        g.drawString(font, title, x0 + 4, y0 + 2, WHITE, true);
+        Skin.panel(g, x0, y0, x1, y1);
+        Skin.hudTitle(g, x0, y0, x1, 16);
+        g.drawString(font, title, x0 + 6, y0 + 4, WHITE, true);
     }
 
     private static final String[] CHANNELS = {"SEA 1 Newbie", "SEA 2", "SEA 3", "Asia 1", "Asia 2", "Clan War"};
@@ -310,7 +305,7 @@ public final class Lobby extends Screen {
         window(g, x0, y0, x1, channelsBottom(), "Channels");
         for (int i = 0; i < CHANNELS.length; i++) {
             int ry = y0 + 14 + i * 12;
-            if (i == channel) g.fillGradient(x0 + 1, ry, x1 - 1, ry + 12, 0xFF2E5A86, 0xFF1A3552);
+            if (i == channel) Skin.box(g, x0 + 3, ry, x1 - 3, ry + 12, 0xFF24486C, STEEL_LINE);
             g.drawString(font, CHANNELS[i], x0 + 5, ry + 2, i == channel ? WHITE : GREY, i == channel);
             double load = online * CHANNEL_SHARE[i] / 3000 * (0.92 + 0.16 * h01(now / 20_000, i));
             int lit = Mth.clamp((int) Math.ceil(load * 5), 1, 5), color = load < 0.5 ? OK : load < 0.85 ? BUSY : FULL;
@@ -321,11 +316,11 @@ public final class Lobby extends Screen {
         }
     }
 
-    /** Your nickname, rank, RR bar, money and K/D. */
+    /** Your nickname, rank, RR bar, money. */
     private void info(GuiGraphics g, int t) {
         int x0 = centerX0(), x1 = centerX1(), y0 = TOP, y1 = TOP + 58;
         window(g, x0, y0, x1, y1, "My info");
-        long rr = Ranks.Client.rr, kills = Ranks.Client.stats[0], deaths = Ranks.Client.stats[2];
+        long rr = Ranks.Client.rr;
         g.fill(x0 + 4, y0 + 17, x0 + 40, y0 + 53, 0xFF05080B);
         g.fill(x0 + 5, y0 + 18, x0 + 39, y0 + 52, t >= Ranks.TOP ? 0xFF000000 | Ranks.Client.netheriteGlow() : 0xFF1C2833);
         g.fill(x0 + 6, y0 + 19, x0 + 38, y0 + 51, 0xFF0B1117);
@@ -346,9 +341,8 @@ public final class Lobby extends Screen {
         g.fill(tx, y0 + 38, x1 - 4, y0 + 42, 0xFF05080B);
         int c = 0xFF000000 | Ranks.color(t);
         g.fillGradient(tx + 1, y0 + 39, tx + 1 + Math.round((x1 - 6 - tx) * Mth.clamp(fill, 0, 1)), y0 + 41, c, darken(c));
-        String money = Bank.format(Compass.balance), kd = String.format("K/D %.2f", kills / (double) Math.max(1, deaths));
+        String money = Bank.format(Compass.balance);
         g.drawString(font, money, tx, y0 + 45, GOLD, true);
-        g.drawString(font, kd, x1 - 4 - font.width(kd), y0 + 45, GREY, false);
     }
 
     private static final int FEED_EVERY_S = 6;

@@ -44,11 +44,9 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 
 /**
  * The base shop: a block that opens a 6-row chest screen. Click an item to buy it with your balance;
@@ -59,7 +57,6 @@ final class Shop {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String[] TIER_NAMES = {"uncommon", "rare", "epic", "legendary"};
     private static final ChatFormatting[] TIER_COLORS = {ChatFormatting.GREEN, ChatFormatting.BLUE, ChatFormatting.DARK_PURPLE, ChatFormatting.GOLD};
-    private static final int GUNS_PER_TIER = 9; // one row each; the rest rotate in on other days
 
     /** A kit's `contents` are what you get instead of `stack`, which is then only its icon. */
     record Entry(ItemStack stack, long price, List<ItemStack> contents) {
@@ -67,9 +64,11 @@ final class Shop {
     }
 
     private static final List<List<Entry>> GUNS = new ArrayList<>(); // by tier
-    private static final List<Entry> AMMO_MEDS = new ArrayList<>(), ARMOR = new ArrayList<>(), MATERIALS = new ArrayList<>(), KITS = new ArrayList<>();
+    private static final List<Entry> AMMO_MEDS = new ArrayList<>(), ARMOR = new ArrayList<>(), MATERIALS = new ArrayList<>(), KITS = new ArrayList<>(), ATTACHMENTS = new ArrayList<>(), BUILDS = new ArrayList<>();
     /** What one item of each kind sells for, keyed by sellKey. */
     private static final Map<String, Double> SELL = new HashMap<>();
+    /** The shop entry for each item it sells, keyed by sellKey. Used to rebuy a lost loadout at today's prices. */
+    private static final Map<String, Entry> BUY = new HashMap<>();
     private static double sellRatio = 0.4;
     private static int cashValue = 10;
 
@@ -77,13 +76,65 @@ final class Shop {
 
     static void register() {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> load());
+        // Dying in a raid leaves your gear where you fell, so remember what it was (anything the shop sells) to offer it back at base.
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+            if (entity instanceof ServerPlayer p && Extraction.inRaid(p)) rememberLoadout(p);
+            return true;
+        });
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> deliver(handler.player)));
+    }
+
+    // ---- Last loadout ----
+
+    /** Item kind (sellKey) to count, from the player's last death in a raid. Saved in the profile so it survives quitting. */
+    static final class Loadouts extends net.minecraft.world.level.saveddata.SavedData {
+        final Map<java.util.UUID, Map<String, Integer>> lost = new HashMap<>();
+
+        static Loadouts get() { return Profile.get("loadouts", Loadouts::load, Loadouts::new); }
+
+        static Loadouts load(CompoundTag tag) {
+            Loadouts d = new Loadouts();
+            for (String id : tag.getAllKeys()) {
+                Map<String, Integer> items = new java.util.LinkedHashMap<>();
+                CompoundTag t = tag.getCompound(id);
+                for (String k : t.getAllKeys()) items.put(k, t.getInt(k));
+                d.lost.put(java.util.UUID.fromString(id), items);
+            }
+            return d;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            lost.forEach((id, items) -> {
+                CompoundTag t = new CompoundTag();
+                items.forEach(t::putInt);
+                tag.put(id.toString(), t);
+            });
+            return tag;
+        }
+    }
+
+    private static void rememberLoadout(ServerPlayer p) {
+        Map<String, Integer> items = new java.util.LinkedHashMap<>();
+        Inventory inv = p.getInventory();
+        for (List<ItemStack> part : List.of(inv.items, inv.armor, inv.offhand))
+            for (ItemStack s : part) if (!s.isEmpty() && BUY.containsKey(sellKey(s))) items.merge(sellKey(s), s.getCount(), Integer::sum);
+        if (items.isEmpty()) return; // died with nothing worth rebuying: keep the last offer
+        Loadouts d = Loadouts.get();
+        d.lost.put(p.getUUID(), items);
+        d.setDirty();
+    }
+
+    /** Full shop price of a stack of this kind. */
+    private static long buyPrice(String key, int count) {
+        Entry e = BUY.get(key);
+        return e == null ? 0 : (long) Math.ceil((double) e.price() * count / e.stack().getCount());
     }
 
     // ---- Price list ----
 
     private static void load() {
-        GUNS.clear(); AMMO_MEDS.clear(); ARMOR.clear(); MATERIALS.clear(); KITS.clear(); SELL.clear();
+        GUNS.clear(); AMMO_MEDS.clear(); ARMOR.clear(); MATERIALS.clear(); KITS.clear(); ATTACHMENTS.clear(); BUILDS.clear(); SELL.clear(); BUY.clear();
         Path file = FabricLoader.getInstance().getConfigDir().resolve("deadzone/shop.json");
         try {
             if (Files.notExists(file)) {
@@ -101,12 +152,26 @@ final class Shop {
             ARMOR.addAll(entries(root.getAsJsonArray("armor")));
             MATERIALS.addAll(entries(root.getAsJsonArray("materials")));
             if (root.has("kits")) for (JsonElement el : root.getAsJsonArray("kits")) kit(el.getAsJsonObject());
-            // Market-app-only stock: no tab here, but entries() records their sell price so the shop buys them back.
-            for (String k : new String[]{"attachments", "gear"}) if (root.has(k)) entries(root.getAsJsonArray(k));
+            if (root.has("builds")) BUILDS.addAll(entries(root.getAsJsonArray("builds"))); // after guns: a plain gun keeps its own buy-back price
+            if (root.has("attachments")) ATTACHMENTS.addAll(entries(root.getAsJsonArray("attachments")));
+            // Market-app-only stock: no tab here, but entries() records its sell price so the shop buys it back.
+            if (root.has("gear")) entries(root.getAsJsonArray("gear"));
         } catch (IOException | RuntimeException e) {
             LOGGER.error("Couldn't load {}; the shop will be empty", file, e);
             while (GUNS.size() < TIER_NAMES.length) GUNS.add(List.of());
         }
+    }
+
+    /** The ammo and materials the faction's workers can make, as plain values. */
+    static List<FactionCatalog.ShopItem> ammoItems() { return items(AMMO_MEDS); }
+    static List<FactionCatalog.ShopItem> materialItems() { return items(MATERIALS); }
+
+    private static List<FactionCatalog.ShopItem> items(List<Entry> list) {
+        List<FactionCatalog.ShopItem> out = new ArrayList<>();
+        for (Entry e : list)
+            out.add(new FactionCatalog.ShopItem(BuiltInRegistries.ITEM.getKey(e.stack().getItem()).toString(),
+                    e.stack().getTag() == null ? "" : e.stack().getTag().toString(), e.stack().getCount(), (int) e.price()));
+        return out;
     }
 
     /**
@@ -173,6 +238,7 @@ final class Shop {
             long price = o.get("price").getAsLong();
             out.add(new Entry(stack, price));
             SELL.putIfAbsent(sellKey(stack), (double) price / stack.getCount());
+            BUY.putIfAbsent(sellKey(stack), new Entry(stack, price));
         }
         return out;
     }
@@ -214,15 +280,15 @@ final class Shop {
 
     /** A vanilla 6-row chest screen, so the client needs nothing new. Every click is handled here on the server. */
     static final class Menu extends ChestMenu {
-        private static final int TOP = 54, TAB_ROW = 45, BALANCE_SLOT = 53;
-        private static final String[] TABS = {"guns", "ammo_meds", "armor", "materials", "kits"};
-        private static final Item[] TAB_ICONS = {Items.CROSSBOW, Items.ARROW, Items.IRON_CHESTPLATE, Items.IRON_INGOT, Items.CHEST};
+        private static final int TOP = 54, TAB_ROW = 45, BALANCE_SLOT = 53, REBUY_SLOT = 51, PAGE_SLOT = 52;
+        private static final String[] TABS = {"guns", "ammo_meds", "armor", "materials", "kits", "attachments"};
+        private static final Item[] TAB_ICONS = {Items.CROSSBOW, Items.ARROW, Items.IRON_CHESTPLATE, Items.IRON_INGOT, Items.CHEST, Items.SPYGLASS};
 
         private final ServerPlayer player;
         private final BlockPos pos;
         private final SimpleContainer view;
         private final Entry[] shown = new Entry[TAB_ROW];
-        private int tab;
+        private int tab, page;
 
         Menu(int id, Inventory inv, ServerPlayer player, BlockPos pos) {
             this(id, inv, player, pos, new SimpleContainer(TOP));
@@ -239,31 +305,62 @@ final class Shop {
         private void render() {
             for (int i = 0; i < TOP; i++) view.setItem(i, ItemStack.EMPTY);
             java.util.Arrays.fill(shown, null);
-            if (tab == 0) {
-                long day = player.level().getDayTime() / 24000L;
-                for (int t = 0; t < GUNS.size(); t++) { // one row per tier, today's rotation
-                    List<Entry> pool = new ArrayList<>(GUNS.get(t));
-                    Collections.shuffle(pool, new Random(day * 31 + t));
-                    for (int i = 0; i < Math.min(GUNS_PER_TIER, pool.size()); i++) show(t * 9 + i, pool.get(i), TIER_COLORS[t]);
-                }
-            } else {
-                List<Entry> list = tab == 1 ? AMMO_MEDS : tab == 2 ? ARMOR : tab == 3 ? MATERIALS : KITS;
-                for (int i = 0; i < Math.min(TAB_ROW, list.size()); i++) show(i, list.get(i), null);
+            List<Entry> list = list();
+            int from = page * TAB_ROW;
+            for (int i = 0; i < Math.min(TAB_ROW, list.size() - from); i++) {
+                Entry e = list.get(from + i);
+                show(i, e, tab == 0 ? TIER_COLORS[tierOf(e)] : null);
             }
             for (int i = 0; i < TABS.length; i++) {
                 ItemStack icon = new ItemStack(TAB_ICONS[i]);
                 ChatFormatting color = i == tab ? ChatFormatting.YELLOW : ChatFormatting.WHITE;
                 icon.setHoverName(Component.translatable("deadzone.shop.tab." + TABS[i]).withStyle(s -> s.withItalic(false).withColor(color)));
-                if (i == 0) lore(icon, Component.translatable("deadzone.shop.rotates").withStyle(ChatFormatting.GRAY));
                 view.setItem(TAB_ROW + i, icon);
             }
             for (int i = TAB_ROW + TABS.length; i < BALANCE_SLOT; i++)
                 view.setItem(i, new ItemStack(Items.GRAY_STAINED_GLASS_PANE).setHoverName(Component.literal(" ")));
+            if (list.size() > TAB_ROW) { // one button, wraps to the first page
+                ItemStack next = new ItemStack(Items.ARROW);
+                next.setHoverName(Component.translatable("deadzone.shop.next_page", page + 1, pages(list)).withStyle(s -> s.withItalic(false).withColor(ChatFormatting.YELLOW)));
+                view.setItem(PAGE_SLOT, next);
+            }
+            Map<String, Integer> lost = Loadouts.get().lost.get(player.getUUID());
+            if (lost != null && !lost.isEmpty()) {
+                long total = 0;
+                List<Component> lines = new ArrayList<>();
+                for (Map.Entry<String, Integer> l : lost.entrySet()) {
+                    Entry e = BUY.get(l.getKey());
+                    if (e == null) continue;
+                    total += buyPrice(l.getKey(), l.getValue());
+                    if (lines.size() < 12) lines.add(Component.literal(l.getValue() + "x ").append(e.stack().getHoverName()).withStyle(ChatFormatting.GRAY));
+                }
+                if (lost.size() > 12) lines.add(Component.literal("and " + (lost.size() - 12) + " more").withStyle(ChatFormatting.GRAY));
+                lines.add(0, Component.translatable("deadzone.shop.rebuy_cost", Bank.format(total)).withStyle(ChatFormatting.GOLD));
+                lines.add(1, Component.translatable("deadzone.shop.rebuy_note").withStyle(ChatFormatting.GRAY));
+                ItemStack rebuy = new ItemStack(Items.ENDER_CHEST);
+                rebuy.setHoverName(Component.translatable("deadzone.shop.rebuy").withStyle(s -> s.withItalic(false).withColor(ChatFormatting.YELLOW)));
+                lore(rebuy, lines.toArray(Component[]::new));
+                view.setItem(REBUY_SLOT, rebuy);
+            }
             ItemStack balance = new ItemStack(Items.GOLD_INGOT);
             balance.setHoverName(Component.translatable("deadzone.shop.balance", Bank.format(Bank.balance(player))).withStyle(s -> s.withItalic(false).withColor(ChatFormatting.GOLD)));
             lore(balance, Component.translatable("deadzone.shop.how_to_sell").withStyle(ChatFormatting.GRAY));
             view.setItem(BALANCE_SLOT, balance);
             broadcastChanges();
+        }
+
+        private static int pages(List<Entry> list) { return (list.size() + TAB_ROW - 1) / TAB_ROW; }
+
+        /** What the current tab sells. Guns are every gun, cheapest tier first; kits are followed by the prebuilt guns. */
+        private List<Entry> list() {
+            if (tab == 0) { List<Entry> all = new ArrayList<>(); GUNS.forEach(all::addAll); return all; }
+            if (tab == 4) { List<Entry> all = new ArrayList<>(KITS); all.addAll(BUILDS); return all; }
+            return tab == 1 ? AMMO_MEDS : tab == 2 ? ARMOR : tab == 3 ? MATERIALS : ATTACHMENTS;
+        }
+
+        private static int tierOf(Entry e) {
+            for (int t = 0; t < GUNS.size(); t++) if (GUNS.get(t).contains(e)) return t;
+            return 0;
         }
 
         private void show(int slot, Entry e, ChatFormatting color) {
@@ -304,7 +401,16 @@ final class Shop {
         private void clickShop(int slot) {
             if (slot >= TAB_ROW && slot < TAB_ROW + TABS.length) {
                 tab = slot - TAB_ROW;
+                page = 0;
                 render();
+                return;
+            }
+            if (slot == PAGE_SLOT) {
+                if (list().size() > TAB_ROW) { page = (page + 1) % pages(list()); render(); }
+                return;
+            }
+            if (slot == REBUY_SLOT) {
+                rebuy();
                 return;
             }
             Entry e = slot < TAB_ROW ? shown[slot] : null;
@@ -316,6 +422,32 @@ final class Shop {
             }
             Bank.add(player, -e.price());
             for (ItemStack part : e.contents() != null ? e.contents() : List.of(e.stack())) give(part.copy());
+            player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6f, 1.2f);
+            render();
+        }
+
+        /** Buys back everything you lost on your last death in a raid, at the full shop price. Guns come back plain: no attachments or enchantments. */
+        private void rebuy() {
+            Loadouts d = Loadouts.get();
+            Map<String, Integer> lost = d.lost.get(player.getUUID());
+            if (lost == null || lost.isEmpty()) return;
+            long total = 0;
+            for (Map.Entry<String, Integer> l : lost.entrySet()) total += buyPrice(l.getKey(), l.getValue());
+            if (Bank.balance(player) < total) {
+                player.displayClientMessage(Component.translatable("deadzone.shop.too_poor").withStyle(ChatFormatting.RED), true);
+                player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.6f, 1f);
+                return;
+            }
+            Bank.add(player, -total);
+            for (Map.Entry<String, Integer> l : lost.entrySet()) {
+                Entry e = BUY.get(l.getKey());
+                if (e == null) continue;
+                ItemStack s = e.stack().copy();
+                s.setCount(l.getValue());
+                give(s);
+            }
+            d.lost.remove(player.getUUID());
+            d.setDirty();
             player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6f, 1.2f);
             render();
         }

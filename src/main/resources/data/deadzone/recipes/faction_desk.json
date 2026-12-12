@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    "PPP"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:lectern"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "item": "deadzone:faction_desk"
+  }
+}

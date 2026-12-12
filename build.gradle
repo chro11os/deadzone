@@ -17,6 +17,10 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     modImplementation "maven.modrinth:forge-config-api-port:${project.forge_config_api_port_version}"
+    // TSLAT Entity Status (damage numbers, enemy health bars) is patched by mixins; compile-only, the pack supplies it.
+    modCompileOnly "maven.modrinth:tslatentitystatus:tbxujeBu"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
     // TaCZ is reached by reflection only (see Tacz.java and Deadzone.hookTacz), so it's not a compile dependency.
 }
 
@@ -30,6 +34,8 @@ processResources {
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
+
+tasks.named('test') { useJUnitPlatform() }
 
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 17

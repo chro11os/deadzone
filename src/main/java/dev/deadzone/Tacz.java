@@ -13,7 +13,7 @@ import java.util.function.Supplier;
  * Thin reflection bridge to TACZ (or TaCZ: Refabricated on Fabric, which keeps the same API classes)'s IGunOperator, which lets any LivingEntity use a gun.
  * Reflection keeps TACZ a soft dependency: without it, NPCs just spawn unarmed.
  */
-final class Tacz {
+public final class Tacz {
     private static Method from, initialData, draw, shoot, bolt;
     static final boolean LOADED = init();
 
@@ -50,6 +50,44 @@ final class Tacz {
         tag.putBoolean("HasBulletInBarrel", true);
     }
 
+    /** The gun's TACZ gun data (a CommonGunIndex's getGunData), or null. */
+    private static Object gunData(ItemStack gun) {
+        CompoundTag tag = gun.getTag();
+        if (tag == null || !tag.contains("GunId")) return null;
+        try {
+            var index = (java.util.Optional<?>) Class.forName("com.tacz.guns.api.TimelessAPI").getMethod("getCommonGunIndex", ResourceLocation.class)
+                    .invoke(null, new ResourceLocation(tag.getString("GunId")));
+            if (index.isEmpty()) return null;
+            return index.get().getClass().getMethod("getGunData").invoke(index.get());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Fills a player's gun magazine to the gun's base size (extended mags aren't counted). Does nothing for anything else. */
+    static void refillHeld(ItemStack gun) {
+        Object data = gunData(gun);
+        if (data == null) return;
+        try {
+            gun.getTag().putInt("GunCurrentAmmoCount", (int) data.getClass().getMethod("getAmmoAmount").invoke(data));
+        } catch (ReflectiveOperationException ignored) {
+        }
+    }
+
+    /** A stack of rounds for this gun, or empty if it isn't a TACZ gun. */
+    static ItemStack ammoFor(ItemStack gun, int rounds) {
+        Object data = gunData(gun);
+        if (data == null) return ItemStack.EMPTY;
+        try {
+            ItemStack ammo = new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("tacz", "ammo")), rounds);
+            if (ammo.isEmpty()) return ItemStack.EMPTY;
+            ammo.getOrCreateTag().putString("AmmoId", String.valueOf(data.getClass().getMethod("getAmmoId").invoke(data)));
+            return ammo;
+        } catch (ReflectiveOperationException e) {
+            return ItemStack.EMPTY;
+        }
+    }
+
     /** Must be called once before shooting; TACZ refuses to fire a gun that hasn't been drawn. */
     static void draw(LivingEntity e) {
         try {
@@ -79,6 +117,9 @@ final class Tacz {
     record Gun(String id, String fireMode, int mag) {}
 
     private static final java.util.Map<String, String> TYPE_OF = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** For mixins outside this package. */
+    public static boolean isShotgun(ItemStack gun) { return "shotgun".equals(type(gun)); }
 
     /** The gun's TACZ type (rifle, shotgun, sniper...), or "" if unknown. */
     static String type(ItemStack gun) {

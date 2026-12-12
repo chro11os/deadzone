@@ -58,7 +58,12 @@ final class Base {
             data.rouletteBuilt = true;
             data.setDirty();
         }
-        fence(lvl, c); // every join: cheap, only fills air, so existing base worlds get it too
+        if (!data.deskBuilt) { // the faction desk, beside the roulette; placed once so breaking it sticks
+            fill(lvl, c.offset(7, 1, -2), Deadzone.FACTION_DESK.get().defaultBlockState());
+            data.deskBuilt = true;
+            data.setDirty();
+        }
+        refresh(p.server); // deck tiers, worker stations and the fence: every join, cheap, only fills air
         for (int dx : new int[]{-2, 2}) { // bases built by v1.27 had the terminals turned away from their connectors
             BlockPos t = c.offset(dx, 1, WALL_Z + 1);
             BlockState s = lvl.getBlockState(t);
@@ -130,15 +135,157 @@ final class Base {
      * Invisible barrier wall one block outside the deck, 3 high, so you can't walk or jump off the edge.
      * Leave the base by Launch Beacon. Breaking a barrier needs creative mode.
      */
-    private static void fence(ServerLevel lvl, BlockPos c) {
-        int r = HALF + 1;
-        for (int i = -r; i <= r; i++)
-            for (int dy = 1; dy <= 3; dy++) {
-                fill(lvl, c.offset(i, dy, -r), Blocks.BARRIER.defaultBlockState());
-                fill(lvl, c.offset(i, dy, r), Blocks.BARRIER.defaultBlockState());
-                fill(lvl, c.offset(-r, dy, i), Blocks.BARRIER.defaultBlockState());
-                fill(lvl, c.offset(r, dy, i), Blocks.BARRIER.defaultBlockState());
+    /** Builds any deck tier you have bought, places worker and building blocks, and keeps the fence at the deck's edge. */
+    static void refresh(net.minecraft.server.MinecraftServer server) {
+        ServerLevel lvl = server.overworld();
+        BlockPos c = new BlockPos(lvl.getSharedSpawnPos().getX(), Y, lvl.getSharedSpawnPos().getZ());
+        Faction.Data fd = Faction.Data.get(server);
+        if (Extraction.RaidData.get(server).deckBuilt) {
+            int target = Math.min(fd.tier, 3);
+            while (fd.built < target) { // one tier at a time
+                grow(lvl, c, BaseLayout.half(fd.built), BaseLayout.half(fd.built + 1));
+                fd.built++;
+                fd.setDirty();
             }
+            placeStations(lvl, c, fd);
+            decorate(lvl, c, fd);
+        }
+        fence(lvl, c, BaseLayout.half(fd.built));
+        BaseBots.sync(server);
+    }
+
+    static BlockPos center(net.minecraft.server.MinecraftServer server) {
+        BlockPos s = server.overworld().getSharedSpawnPos();
+        return new BlockPos(s.getX(), Y, s.getZ());
+    }
+
+    /**
+     * Breaks up the flat deck: a trader's stall and a quest board (BaseLayout.TRADER_CELL / QUEST_CELL), four watchtowers
+     * with a ladder up, and six lamp posts. Each is built once (recorded in `placed`, so breaking one sticks) and only fills air.
+     */
+    private static void decorate(ServerLevel lvl, BlockPos c, Faction.Data fd) {
+        boolean changed = false;
+        java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
+        all.put("stall", () -> stall(lvl, c.offset(BaseLayout.TRADER_CELL[0], 0, BaseLayout.TRADER_CELL[1]), Blocks.OAK_FENCE, Blocks.OAK_SLAB, Blocks.BARREL));
+        all.put("board", () -> stall(lvl, c.offset(BaseLayout.QUEST_CELL[0], 0, BaseLayout.QUEST_CELL[1]), Blocks.DARK_OAK_FENCE, Blocks.DARK_OAK_SLAB, Blocks.BOOKSHELF));
+        for (int sx : new int[]{-13, 13})
+            for (int sz : new int[]{-13, 13}) all.put("tower" + sx + "," + sz, () -> tower(lvl, c.offset(sx, 0, sz)));
+        for (int lx : new int[]{-4, 4})
+            for (int lz : new int[]{-8, 0, 8}) all.put("lamp" + lx + "," + lz, () -> {
+                BlockPos b = c.offset(lx, 1, lz);
+                for (int dy = 0; dy < 3; dy++) fill(lvl, b.above(dy), Blocks.OAK_FENCE.defaultBlockState());
+                fill(lvl, b.above(3), Blocks.LANTERN.defaultBlockState());
+            });
+        for (var e : all.entrySet()) {
+            if (fd.placed.contains("s:" + e.getKey())) continue;
+            e.getValue().run();
+            fd.placed.add("s:" + e.getKey());
+            changed = true;
+        }
+        if (changed) fd.setDirty();
+    }
+
+    /** A 5x5 stone plaza with four posts and a slab roof; a counter of `counter` blocks on the south side (barrels or bookshelves along the back for the board). */
+    private static void stall(ServerLevel lvl, BlockPos centre, Block fence, Block slab, Block counter) {
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++) {
+                BlockPos floor = centre.offset(dx, 0, dz);
+                if (lvl.getBlockState(floor).is(Blocks.POLISHED_DEEPSLATE)) set(lvl, floor, Blocks.SMOOTH_STONE.defaultBlockState());
+                fill(lvl, centre.offset(dx, 4, dz), slab.defaultBlockState());
+            }
+        for (int dx : new int[]{-2, 2})
+            for (int dz : new int[]{-2, 2})
+                for (int dy = 1; dy <= 3; dy++) fill(lvl, centre.offset(dx, dy, dz), fence.defaultBlockState());
+        fill(lvl, centre.offset(0, 3, 0), Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+        for (int dx = -1; dx <= 1; dx++) {
+            fill(lvl, centre.offset(dx, 1, 1), counter.defaultBlockState());      // the counter, in front of whoever stands at the centre
+            fill(lvl, centre.offset(dx, 1, -2), Blocks.BOOKSHELF.defaultBlockState()); // shelves behind
+        }
+    }
+
+    /** A hollow 3x3 stone brick tower, 7 high, with a doorway on the south side, a ladder inside and a railed roof. */
+    private static void tower(ServerLevel lvl, BlockPos centre) {
+        BlockState brick = Blocks.STONE_BRICKS.defaultBlockState();
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                boolean middle = dx == 0 && dz == 0, door = dx == 0 && dz == 1;
+                for (int dy = 1; dy <= 7; dy++) {
+                    if (middle || (door && dy <= 2)) continue;
+                    boolean light = dy == 3 && dx != 0 && dz != 0; // sea lanterns in the corners light the inside
+                    fill(lvl, centre.offset(dx, dy, dz), light ? Blocks.SEA_LANTERN.defaultBlockState() : brick);
+                }
+                if (!middle) {
+                    fill(lvl, centre.offset(dx, 8, dz), brick);
+                    if (dx != 0 || dz != 0) fill(lvl, centre.offset(dx, 9, dz), Blocks.STONE_BRICK_WALL.defaultBlockState());
+                }
+            }
+        for (int dy = 1; dy <= 8; dy++)
+            fill(lvl, centre.offset(0, dy, 0), Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.SOUTH));
+        for (int dx : new int[]{-1, 1}) for (int dz : new int[]{-1, 1}) fill(lvl, centre.offset(dx, 10, dz), Blocks.LANTERN.defaultBlockState());
+    }
+
+    private static final java.util.Map<String, String> JOB_BLOCK = java.util.Map.of(
+            "ammo", "minecraft:fletching_table", "quartermaster", "minecraft:cartography_table",
+            "trader", "minecraft:lectern", "guard", "minecraft:stonecutter");
+    private static final java.util.Map<String, String> BUILDING_BLOCK = java.util.Map.of(
+            "barracks", "minecraft:blast_furnace", "workshop", "minecraft:smithing_table", "watchtower", "minecraft:lodestone",
+            "infirmary", "minecraft:brewing_stand", "armory", "minecraft:loom", "trophy", "minecraft:bell", "command", "minecraft:beacon");
+
+    /**
+     * Puts a block on the deck for each hired worker (their job) and each bought building, once each (recorded in
+     * `placed`, so breaking one sticks). Only fills air. A building waits until the deck tier that unlocks it is built.
+     */
+    private static void placeStations(ServerLevel lvl, BlockPos c, Faction.Data fd) {
+        boolean changed = false;
+        java.util.List<int[]> cells = BaseLayout.slotCells(fd.built, fd.owned.contains("barracks"));
+        for (int i = 0; i < fd.workers.size() && i < cells.size(); i++) {
+            Faction.Worker w = fd.workers.get(i);
+            String key = "w:" + w.id();
+            if (fd.placed.contains(key) || !JOB_BLOCK.containsKey(w.job())) continue;
+            fill(lvl, c.offset(cells.get(i)[0], 1, cells.get(i)[1]), block(JOB_BLOCK.get(w.job())).defaultBlockState());
+            fd.placed.add(key);
+            changed = true;
+        }
+        for (String id : fd.owned) {
+            if (fd.placed.contains(id) || !BUILDING_BLOCK.containsKey(id) || fd.built < BaseLayout.buildingTier(id)) continue;
+            int[] cell = BaseLayout.buildingCell(id);
+            fill(lvl, c.offset(cell[0], 1, cell[1]), block(BUILDING_BLOCK.get(id)).defaultBlockState());
+            fd.placed.add(id);
+            changed = true;
+        }
+        if (changed) fd.setDirty();
+    }
+
+    private static void fence(ServerLevel lvl, BlockPos c, int half) {
+        for (int[] cell : BaseLayout.fenceCells(half))
+            for (int dy = 1; dy <= 3; dy++) fill(lvl, c.offset(cell[0], dy, cell[1]), Blocks.BARRIER.defaultBlockState());
+    }
+
+    /**
+     * Grows the deck from one half-width to the next: floor, curb and corner lanterns on the new ring. The old curb,
+     * corner lanterns and fence now sit inside the deck, so they go first (only those exact blocks). Only fills air.
+     */
+    private static void grow(ServerLevel lvl, BlockPos c, int fromHalf, int toHalf) {
+        for (int[] cell : BaseLayout.fenceCells(fromHalf))
+            for (int dy = 1; dy <= 3; dy++) clearIf(lvl, c.offset(cell[0], dy, cell[1]), Blocks.BARRIER);
+        for (int dx = -fromHalf; dx <= fromHalf; dx++)
+            for (int dz = -fromHalf; dz <= fromHalf; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != fromHalf) continue;
+                clearIf(lvl, c.offset(dx, 1, dz), Blocks.POLISHED_DEEPSLATE_SLAB, Blocks.POLISHED_DEEPSLATE);
+                clearIf(lvl, c.offset(dx, 2, dz), Blocks.LANTERN);
+            }
+        for (int[] cell : BaseLayout.ringCells(fromHalf, toHalf)) {
+            int dx = cell[0], dz = cell[1];
+            fill(lvl, c.offset(dx, 0, dz), Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+            boolean edge = Math.abs(dx) == toHalf || Math.abs(dz) == toHalf;
+            boolean corner = Math.abs(dx) == toHalf && Math.abs(dz) == toHalf;
+            if (corner) {
+                fill(lvl, c.offset(dx, 1, dz), Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+                fill(lvl, c.offset(dx, 2, dz), Blocks.LANTERN.defaultBlockState());
+            } else if (edge && !(dz == toHalf && Math.abs(dx) <= 1)) { // same gap in the south curb as the first deck
+                fill(lvl, c.offset(dx, 1, dz), Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState());
+            }
+        }
     }
 
     private static void terminal(ServerLevel lvl, BlockPos c, int dx, String id, Block connector) {
@@ -181,6 +328,7 @@ final class Base {
         for (ServerPlayer p : server.getPlayerList().getPlayers())
             home |= p.level() == lvl && p.containerMenu == p.inventoryMenu && p.blockPosition().distSqr(c) < 48 * 48;
         if (!home || !lvl.isLoaded(c.offset(0, 0, WALL_Z))) return;
+        BaseBots.sync(server);
 
         java.util.List<net.minecraft.world.Container> wall = new java.util.ArrayList<>();
         for (int dx = -WALL_HALF; dx <= WALL_HALF; dx++)

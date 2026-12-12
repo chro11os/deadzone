@@ -170,6 +170,7 @@ final class Zone {
             double past = -b.getDistanceToBorder(g.getX(), g.getZ()); // positive outside
             if (past <= 0) continue;
             g.invulnerableTime = 0;
+            g.noKnockdown();
             g.hurt(lvl.damageSources().outOfBorder(), (float) (mult * Math.max(1, past * b.getDamagePerBlock())));
         }
     }
@@ -329,10 +330,19 @@ final class Zone {
             seconds = (int) Math.max(0, ((shrinking ? d.shrinks * phase : d.shrinks * phase + wait) - elapsed) / 20);
         }
 
+        private static int cAlive = -1, cKills = -1, cSeconds = -2;
+        private static String cLabel, cLine;
+
         static String line() {
-            if (alive <= 0) return null;
-            String t = seconds < 0 ? "" : String.format(" %d:%02d", seconds / 60, seconds % 60);
-            return alive + " alive   " + kills + (kills == 1 ? " kill   " : " kills   ") + label + t;
+            int a = alive, k = kills, s = seconds;
+            String l = label;
+            if (a <= 0) return null;
+            if (cLine == null || a != cAlive || k != cKills || s != cSeconds || !l.equals(cLabel)) {
+                String t = s < 0 ? "" : String.format(" %d:%02d", s / 60, s % 60);
+                cLine = a + " alive   " + k + (k == 1 ? " kill   " : " kills   ") + l + t;
+                cAlive = a; cKills = k; cSeconds = s; cLabel = l;
+            }
+            return cLine;
         }
     }
 

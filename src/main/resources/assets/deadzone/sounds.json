@@ -39,34 +39,6 @@
       "deadzone:knock"
     ]
   },
-  "pa_light": {
-    "sounds": [
-      "deadzone:pa_light_1",
-      "deadzone:pa_light_2",
-      "deadzone:pa_light_3",
-      "deadzone:pa_light_4"
-    ]
-  },
-  "pa_quick": {
-    "sounds": [
-      "deadzone:pa_quick"
-    ]
-  },
-  "pa_recharge": {
-    "sounds": [
-      "deadzone:pa_recharge"
-    ]
-  },
-  "pa_scavenger": {
-    "sounds": [
-      "deadzone:pa_scavenger"
-    ]
-  },
-  "pa_thick": {
-    "sounds": [
-      "deadzone:pa_thick"
-    ]
-  },
   "pa_vampire": {
     "sounds": [
       "deadzone:pa_vampire_1",
@@ -85,71 +57,6 @@
       "deadzone:sk_anchor_snap"
     ]
   },
-  "sk_bait": {
-    "sounds": [
-      "deadzone:sk_bait"
-    ]
-  },
-  "sk_blood": {
-    "sounds": [
-      "deadzone:sk_blood"
-    ]
-  },
-  "sk_debt": {
-    "sounds": [
-      "deadzone:sk_debt"
-    ]
-  },
-  "sk_debt_collect": {
-    "sounds": [
-      "deadzone:sk_debt_collect"
-    ]
-  },
-  "sk_disguise": {
-    "sounds": [
-      "deadzone:sk_disguise"
-    ]
-  },
-  "sk_double_arm": {
-    "sounds": [
-      "deadzone:sk_double_arm"
-    ]
-  },
-  "sk_double_lose": {
-    "sounds": [
-      "deadzone:sk_double_lose"
-    ]
-  },
-  "sk_double_win": {
-    "sounds": [
-      "deadzone:sk_double_win"
-    ]
-  },
-  "sk_flare": {
-    "sounds": [
-      "deadzone:sk_flare"
-    ]
-  },
-  "sk_hologram": {
-    "sounds": [
-      "deadzone:sk_hologram"
-    ]
-  },
-  "sk_home": {
-    "sounds": [
-      "deadzone:sk_home"
-    ]
-  },
-  "sk_one_arm": {
-    "sounds": [
-      "deadzone:sk_one_arm"
-    ]
-  },
-  "sk_one_miss": {
-    "sounds": [
-      "deadzone:sk_one_miss"
-    ]
-  },
   "sk_ready": {
     "sounds": [
       "deadzone:sk_ready_1",
@@ -163,11 +70,6 @@
       "deadzone:sk_rewind"
     ]
   },
-  "sk_slam_dive": {
-    "sounds": [
-      "deadzone:sk_slam_dive"
-    ]
-  },
   "sk_slam_hit": {
     "sounds": [
       "deadzone:sk_slam_hit"
@@ -176,16 +78,6 @@
   "sk_swap": {
     "sounds": [
       "deadzone:sk_swap"
-    ]
-  },
-  "sk_turncoat": {
-    "sounds": [
-      "deadzone:sk_turncoat"
-    ]
-  },
-  "sk_yank": {
-    "sounds": [
-      "deadzone:sk_yank"
     ]
   },
   "mv_slide": {
@@ -215,6 +107,32 @@
       "deadzone:mv_speed_1",
       "deadzone:mv_speed_2",
       "deadzone:mv_speed_3"
+    ]
+  },
+  "ui_click": {
+    "sounds": [
+      "deadzone:ui_click_1",
+      "deadzone:ui_click_2"
+    ]
+  },
+  "ui_confirm": {
+    "sounds": [
+      "deadzone:ui_confirm"
+    ]
+  },
+  "ui_complete": {
+    "sounds": [
+      "deadzone:ui_complete"
+    ]
+  },
+  "ui_tick": {
+    "sounds": [
+      "deadzone:ui_tick"
+    ]
+  },
+  "ui_data": {
+    "sounds": [
+      "deadzone:ui_data"
     ]
   }
 }

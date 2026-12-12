@@ -21,6 +21,9 @@ public final class TacticalHud {
     /** Health the bar's damage trail is still showing; it drains down to real health after a hit. */
     private static float trailHp = -1;
     private static long lastFrame;
+    // Per-frame strings and widths, rebuilt only when the value changes. Font widths assume the font doesn't change mid-session.
+    private static String cHp, cMax, cAbs, cArmor;
+    private static int cHpV, cMaxV, cMaxW, cAbsV, cArmorV, cArmorW, cArmorLabelW;
 
     public static void draw(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
@@ -53,16 +56,20 @@ public final class TacticalHud {
         Skin.hud(g, x, top, x + PANEL_W, height - MARGIN);
 
         // hp number at 2x, then "/ max" and any absorption small beside it
-        String hp = String.valueOf(Mth.ceil(health));
+        int hpV = Mth.ceil(health), maxV = Mth.ceil(max), absorb = Mth.ceil(p.getAbsorptionAmount()), armor = p.getArmorValue();
+        if (cHp == null || hpV != cHpV) { cHpV = hpV; cHp = String.valueOf(hpV); }
+        if (cMax == null || maxV != cMaxV) { cMaxV = maxV; cMax = "/ " + maxV; cMaxW = font.width(cMax); }
+        if (cAbs == null || absorb != cAbsV) { cAbsV = absorb; cAbs = "+" + absorb; }
+        if (cArmor == null || armor != cArmorV) { cArmorV = armor; cArmor = String.valueOf(armor); cArmorW = font.width("armor " + armor); cArmorLabelW = font.width("armor "); }
+        String hp = cHp;
         g.pose().pushPose();
         g.pose().translate(x + 5, top + 5, 0);
         g.pose().scale(2f, 2f, 1f);
         g.drawString(font, hp, 0, 0, hpColor(health / max));
         g.pose().popPose();
         int after = x + 5 + font.width(hp) * 2 + 4;
-        g.drawString(font, "/ " + Mth.ceil(max), after, top + 13, LABEL);
-        int absorb = Mth.ceil(p.getAbsorptionAmount());
-        if (absorb > 0) g.drawString(font, "+" + absorb, after + font.width("/ " + Mth.ceil(max)) + 4, top + 13, ABSORB);
+        g.drawString(font, cMax, after, top + 13, LABEL);
+        if (absorb > 0) g.drawString(font, cAbs, after + cMaxW + 4, top + 13, ABSORB);
 
         // hp bar with a trail that drains after damage, about 1s to catch up
         long now = System.nanoTime();
@@ -76,11 +83,9 @@ public final class TacticalHud {
         Skin.bar(g, x + 5, barY, x + 5 + Math.round(inner * health / max), barY + 5, hpColor(health / max));
 
         // armor: number, then 10 segments
-        int armor = p.getArmorValue();
-        String label = "armor " + armor;
         g.drawString(font, "armor ", x + 5, top + 31, LABEL);
-        g.drawString(font, String.valueOf(armor), x + 5 + font.width("armor "), top + 31, armor > 0 ? VALUE : LABEL);
-        int segX = x + 5 + font.width(label) + 5, segW = (x + 5 + inner - segX - 9) / 10;
+        g.drawString(font, cArmor, x + 5 + cArmorLabelW, top + 31, armor > 0 ? VALUE : LABEL);
+        int segX = x + 5 + cArmorW + 5, segW = (x + 5 + inner - segX - 9) / 10;
         for (int i = 0; i < 10; i++) {
             int sx = segX + i * (segW + 1);
             float fill = Mth.clamp((armor - i * 2) / 2f, 0f, 1f); // a half segment for an odd point

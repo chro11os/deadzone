@@ -62,6 +62,7 @@ final class Extraction {
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             Base.onJoin(handler.player);
+            Faction.deliver(handler.player);
             sync(handler.player);
         });
     }
@@ -116,6 +117,13 @@ final class Extraction {
     // ---- Drop ----
 
     static void launch(ServerPlayer p, BlockPos bed) {
+        long balance = Bank.balance(p);
+        long fee = Math.min(balance, Config.RAID_FEE.get());
+        if (fee > 0) {
+            Bank.add(p, -fee);
+            p.sendSystemMessage(Component.translatable("deadzone.raid.fee", Bank.format(fee)).withStyle(ChatFormatting.GOLD));
+        }
+        Faction.charge(p);
         Stats.add(p, "raids", 1);
         Ranks.sync(p, false); // raid count on the stats panel
         ServerLevel lvl = p.server.overworld();
@@ -186,14 +194,13 @@ final class Extraction {
             int t = EXTRACTING.merge(p.getUUID(), 1, Integer::sum);
             if (t == 1) {
                 flare(lvl, p, in);
-                if (Abilities.has(p, Abilities.Passive.QUICK_EXIT)) Abilities.quickExitCue(p);
             }
-            int total = Config.EXTRACT_SECONDS.get() * (Abilities.has(p, Abilities.Passive.QUICK_EXIT) ? 12 : 20);
+            int total = (int) Math.max(20, Config.EXTRACT_SECONDS.get() * 20 * Cards.exitTime(p));
             if (t >= total) {
                 extract(p);
             } else if (t % 20 == 1) {
                 p.displayClientMessage(Component.translatable("deadzone.raid.extracting", (total - t + 19) / 20).withStyle(ChatFormatting.GREEN), true);
-                p.playNotifySound(SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS, 1f, 1.5f);
+                p.playNotifySound(AbilitySounds.get("ui_tick"), SoundSource.PLAYERS, 1f, 1f);
             }
         }
     }
@@ -243,10 +250,9 @@ final class Extraction {
         Contracts.progress(p, Contracts.Type.EXTRACT, 1);
     }
 
-    /** Home safe: full health, bleeding and fire stopped, worn armor repaired. */
+    /** Home safe: full health, fire stopped, worn armor repaired. */
     private static void patchUp(ServerPlayer p) {
         p.setHealth(p.getMaxHealth());
-        p.removeEffect(Deadzone.BLEEDING.get());
         p.clearFire();
         for (net.minecraft.world.item.ItemStack armor : p.getInventory().armor)
             if (armor.isDamageableItem()) armor.setDamageValue(0);
@@ -271,9 +277,9 @@ final class Extraction {
 
     /** Active raids (and whether this world's base was built), saved with the world so quitting mid-raid keeps your exits. */
     static final class RaidData extends SavedData {
-        private static final String BASE_KEY = "baseBuilt", DECK_KEY = "deckBuilt", ROULETTE_KEY = "rouletteBuilt", ANVIL_KEY = "anvilBuilt";
+        private static final String BASE_KEY = "baseBuilt", DECK_KEY = "deckBuilt", ROULETTE_KEY = "rouletteBuilt", ANVIL_KEY = "anvilBuilt", DESK_KEY = "deskBuilt";
         final Map<UUID, long[]> exits = new HashMap<>();
-        boolean baseBuilt, deckBuilt, rouletteBuilt, anvilBuilt; // deckBuilt: the 33x33 deck and storage wall (Base.expand) are in
+        boolean baseBuilt, deckBuilt, rouletteBuilt, anvilBuilt, deskBuilt; // deckBuilt: the 33x33 deck and storage wall (Base.expand) are in
 
         static RaidData get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(RaidData::load, RaidData::new, Deadzone.MODID + "_raids");
@@ -285,7 +291,8 @@ final class Extraction {
             d.deckBuilt = tag.getBoolean(DECK_KEY);
             d.rouletteBuilt = tag.getBoolean(ROULETTE_KEY);
             d.anvilBuilt = tag.getBoolean(ANVIL_KEY);
-            for (String k : tag.getAllKeys()) if (!k.equals(BASE_KEY) && !k.equals(DECK_KEY) && !k.equals(ROULETTE_KEY) && !k.equals(ANVIL_KEY)) d.exits.put(UUID.fromString(k), tag.getLongArray(k));
+            d.deskBuilt = tag.getBoolean(DESK_KEY);
+            for (String k : tag.getAllKeys()) if (!k.equals(BASE_KEY) && !k.equals(DECK_KEY) && !k.equals(ROULETTE_KEY) && !k.equals(ANVIL_KEY) && !k.equals(DESK_KEY)) d.exits.put(UUID.fromString(k), tag.getLongArray(k));
             return d;
         }
 
@@ -296,6 +303,7 @@ final class Extraction {
             tag.putBoolean(DECK_KEY, deckBuilt);
             tag.putBoolean(ROULETTE_KEY, rouletteBuilt);
             tag.putBoolean(ANVIL_KEY, anvilBuilt);
+            tag.putBoolean(DESK_KEY, deskBuilt);
             return tag;
         }
     }

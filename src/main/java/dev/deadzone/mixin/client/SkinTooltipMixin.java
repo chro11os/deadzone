@@ -1,20 +1,19 @@
 package dev.deadzone.mixin.client;
 
 import dev.deadzone.Skin;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Tooltips (menus and items): dark steel body with a steel-blue frame instead of vanilla's purple. */
+/** Tooltips (menus and items): the UI pack's panel tile instead of vanilla's purple frame. */
 @Mixin(TooltipRenderUtil.class)
 abstract class SkinTooltipMixin {
-    @ModifyConstant(method = "renderTooltipBackground", require = 0, constant = @Constant(intValue = -267386864))
-    private static int deadzone$body(int c) { return 0xF00B1117; }
-
-    @ModifyConstant(method = "renderTooltipBackground", require = 0, constant = @Constant(intValue = 1347420415))
-    private static int deadzone$top(int c) { return Skin.STEEL_LINE; }
-
-    @ModifyConstant(method = "renderTooltipBackground", require = 0, constant = @Constant(intValue = 1344798847))
-    private static int deadzone$bottom(int c) { return 0xFF2C4A66; }
+    @Inject(method = "renderTooltipBackground", at = @At("HEAD"), cancellable = true)
+    private static void deadzone$tile(GuiGraphics g, int x, int y, int w, int h, int z, CallbackInfo ci) {
+        Skin.box(g, x - 4, y - 4, x + w + 4, y + h + 4, 0xF00B1117, Skin.STEEL_LINE);
+        ci.cancel();
+    }
 }

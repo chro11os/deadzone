@@ -8,7 +8,6 @@
     "EnchantmentMixin",
     "ItemAccessor",
     "ItemStackMixin",
-    "MilkBucketItemMixin",
     "MobMixin",
     "NoFallDamageMixin",
     "NoGriefMixin",
@@ -20,7 +19,10 @@
     "ServerLevelMixin",
     "TaczAmmoStackMixin",
     "TaczHitboxMixin",
+    "TaczHitscanMixin",
     "TaczMoveAccuracyMixin",
+    "TaczOverclockMixin",
+    "TaczOverclockReloadMixin",
     "TaczSpreadMixin",
     "WorldGenRegionMixin"
   ],

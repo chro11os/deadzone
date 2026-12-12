@@ -27,7 +27,8 @@ final class KillFeedHud {
         if (mc.options.hideGui || mc.player == null) return;
         int width = graphics.guiWidth();
         long now = System.currentTimeMillis();
-        ENTRIES.removeIf(entry -> now - entry.addedAt > SHOW_MS);
+        // Newest is first, so the oldest is last; only prune when it has expired.
+        while (!ENTRIES.isEmpty() && now - ENTRIES.peekLast().addedAt > SHOW_MS) ENTRIES.removeLast();
 
         Font font = mc.font;
         // Vanilla draws status effect icons in this corner (two rows, 52 px); start below them when any are active.

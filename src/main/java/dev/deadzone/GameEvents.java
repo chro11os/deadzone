@@ -250,22 +250,13 @@ public final class GameEvents {
     static void dropLootBox(Gunman g, DamageSource source) {
         if (!(g.level() instanceof ServerLevel lvl) || !(source.getEntity() instanceof Player killer)) return;
         RandomSource r = g.getRandom();
-        int gamble = Abilities.gamble(killer);
-        if (gamble < 0 || gamble == 0 && r.nextDouble() >= Config.DROP_CHANCE.get()) return;
+        if (r.nextDouble() >= Config.DROP_CHANCE.get()) return;
 
         Tier tier = Tier.roll(r);
         if (!g.bandit()) { // soldiers roll twice, keep the better tier
             Tier second = Tier.roll(r);
             if (second.ordinal() > tier.ordinal()) tier = second;
         }
-        if (Abilities.has(killer, Abilities.Passive.SCAVENGER)) {
-            Tier extra = Tier.roll(r);
-            if (extra.ordinal() > tier.ordinal()) {
-                tier = extra;
-                Abilities.scavenged(killer, g.position());
-            }
-        }
-        if (gamble > 0) tier = Tier.values()[Math.min(Tier.values().length - 1, tier.ordinal() + 2)];
         LootParams params = new LootParams.Builder(lvl).create(LootContextParamSets.EMPTY);
         List<ItemStack> loot = new ArrayList<>(lvl.getServer().getLootData().getLootTable(tier.table).getRandomItems(params));
         if (r.nextDouble() < Config.APPLE_DROP_CHANCE.get()) loot.add(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
@@ -276,7 +267,7 @@ public final class GameEvents {
         List<ItemStack> left = new ArrayList<>(loot);
         double radius = Config.LOOT_BOX_MERGE_RADIUS.get();
         if (radius > 0) {
-            for (LootBox near : lvl.getEntitiesOfClass(LootBox.class, g.getBoundingBox().inflate(radius), b -> !b.isBait())) {
+            for (LootBox near : lvl.getEntitiesOfClass(LootBox.class, g.getBoundingBox().inflate(radius))) {
                 int before = left.size();
                 left.replaceAll(near.items::addItem);
                 left.removeIf(ItemStack::isEmpty);
@@ -322,11 +313,10 @@ public final class GameEvents {
     public static float onPlayerHurt(Player p, DamageSource source, float amount) {
         if (p.level().isClientSide || p.isInvulnerableTo(source)) return amount;
         if (p instanceof ServerPlayer sp) HitIndicator.Server.onHurt(sp, source);
-        // Gunfire and bleeding: any hit whose attacker is a soldier or bandit (TACZ bullets carry the shooter as the source entity).
-        if (!(source.getEntity() instanceof Gunman)) return Abilities.onHurt(p, source, amount);
+        // Gunfire: any hit whose attacker is a soldier or bandit (TACZ bullets carry the shooter as the source entity).
+        if (!(source.getEntity() instanceof Gunman shooter)) return Abilities.onHurt(p, source, amount);
+        amount *= Cards.npcOut(shooter);
         double let = 1 - p.getAttributeValue(Deadzone.BALLISTIC_RESISTANCE.get()) / 100; // share of the hit that gets through armor
-        if (p.getRandom().nextDouble() < Config.BLEED_CHANCE.get() * let)
-            p.addEffect(new MobEffectInstance(Deadzone.BLEEDING.get(), Config.BLEED_SECONDS.get() * 20));
         return Abilities.onHurt(p, source, (float) (amount * let));
     }
 

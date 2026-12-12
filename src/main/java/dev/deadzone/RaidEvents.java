@@ -161,6 +161,8 @@ final class RaidEvents {
     static void finish(ServerPlayer p, boolean extracted, long rr, long extraPay, boolean won) {
         Session s = SESSIONS.remove(p.getUUID());
         if (s == null) { s = new Session(); s.start = p.server.getTickCount(); }
+        Faction.collect(p);
+        if (extracted) Faction.deliver(p); // dead: it waits in `pending` until you next join or extract
         sendAirdrop(p, NONE);
         if (!ServerPlayNetworking.canSend(p, SUMMARY)) return;
         FriendlyByteBuf buf = PacketByteBufs.create();

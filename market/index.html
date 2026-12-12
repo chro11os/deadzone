@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dead Zone Market</title>
+<link rel="icon" href="/icon.png">
+<style>
+  :root {
+    --steel-top: #4c759c; --steel-bot: #1b3047; --steel-line: #5b86ad;
+    --body: rgba(11, 17, 23, .9); --track: #10161c; --gold: #ffc233;
+    --orange-top: #ffa63d; --orange-bot: #c1560f;
+    --text: #d8dee4; --grey: #9aa6b2; --dim: #5c6670; --ok: #7ad85a; --warn: #ffb347;
+    --t-uncommon: #6be36b; --t-rare: #6c8cff; --t-epic: #c060d8; --t-legendary: #ffaa00;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 12px Tahoma, Verdana, sans-serif; color: var(--text); overflow: hidden;
+    background-color: #0c0f12;
+    background-image:
+      linear-gradient(45deg, #15191d 25%, transparent 25%, transparent 75%, #15191d 75%),
+      linear-gradient(45deg, #15191d 25%, transparent 25%, transparent 75%, #15191d 75%),
+      radial-gradient(ellipse at 50% 0%, rgba(76, 117, 156, .25), transparent 70%);
+    background-size: 6px 6px, 6px 6px, 100% 100%;
+    background-position: 0 0, 3px 3px, 0 0;
+    display: flex; flex-direction: column; user-select: none;
+  }
+  button { font: inherit; cursor: pointer; }
+
+  /* Glossy buttons, same as the in-game skin */
+  .btn {
+    color: #fff; border: 1px solid #000; border-radius: 2px; padding: 4px 12px; text-shadow: 1px 1px 0 #000;
+    background: linear-gradient(var(--steel-top), var(--steel-bot)); box-shadow: inset 0 1px 0 var(--steel-line);
+  }
+  .btn:hover { filter: brightness(1.2); }
+  .btn:disabled { filter: grayscale(1) brightness(.6); cursor: default; }
+  .btn.orange { background: linear-gradient(var(--orange-top), var(--orange-bot)); box-shadow: inset 0 1px 0 #ffd08a; font-weight: bold; }
+  .btn.on { background: linear-gradient(#e0a12a, #7a4a08); box-shadow: inset 0 1px 0 #ffd77a; }
+
+  /* Windows: steel title bar over a dark body */
+  .win { background: var(--body); border: 1px solid #000; box-shadow: 0 0 0 1px #2a3a4a; display: flex; flex-direction: column; min-height: 0; }
+  .win > h2 {
+    margin: 0; font-size: 12px; padding: 3px 6px; color: #fff; text-shadow: 1px 1px 0 #000; display: flex; justify-content: space-between;
+    background: linear-gradient(var(--steel-top), var(--steel-bot)); border-bottom: 1px solid #000; box-shadow: inset 0 1px 0 var(--steel-line);
+  }
+  .win > h2 span { color: var(--grey); font-weight: normal; }
+
+  header { display: flex; align-items: center; gap: 14px; padding: 6px 10px; background: linear-gradient(#22374d, #0e1822); border-bottom: 1px solid #000; box-shadow: inset 0 -1px 0 #2f4b66; }
+  .logo { font: bold 22px Tahoma, sans-serif; color: var(--gold); letter-spacing: 1px; text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, 2px 2px 0 #000; }
+  .logo small { font-size: 11px; color: #fff; background: #b8231a; border: 1px solid #000; padding: 0 4px; margin-left: 6px; vertical-align: 4px; letter-spacing: 0; text-shadow: none; }
+  nav { display: flex; gap: 4px; margin-left: 12px; }
+  nav .btn { min-width: 84px; }
+  .who { margin-left: auto; text-align: right; line-height: 15px; }
+  .money { color: var(--gold); font-weight: bold; font-size: 14px; text-shadow: 1px 1px 0 #000; }
+  .light { display: inline-block; width: 8px; height: 8px; border: 1px solid #000; margin-right: 4px; vertical-align: -1px; }
+
+  .banner { background: linear-gradient(#5a3c0c, #3a2606); border-bottom: 1px solid #000; color: var(--warn); padding: 4px 10px; display: none; }
+  body.locked .banner { display: block; }
+
+  main { flex: 1; display: flex; gap: 8px; padding: 8px; min-height: 0; }
+  .page { flex: 1; display: none; gap: 8px; min-width: 0; min-height: 0; }
+  .page.show { display: flex; }
+  #chat { width: 330px; }
+
+  /* Market */
+  .cats { width: 170px; }
+  .cats button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #1a242e; color: var(--text); padding: 5px 8px; }
+  .cats button:hover { background: #1a2836; }
+  .cats button.on { background: linear-gradient(90deg, #2d4a66, transparent); color: #fff; box-shadow: inset 2px 0 0 var(--gold); }
+  .cats .sub { padding-left: 18px; }
+  .list { flex: 1; }
+  .tools { display: flex; gap: 6px; padding: 6px; border-bottom: 1px solid #000; background: var(--track); }
+  input[type=text] { font: inherit; color: #fff; background: #05080b; border: 1px solid #000; box-shadow: inset 0 0 0 1px #24313e; padding: 4px 6px; outline: none; }
+  input[type=text]:focus { box-shadow: inset 0 0 0 1px var(--steel-line); }
+  .rows { overflow-y: auto; flex: 1; }
+  table { width: 100%; border-collapse: collapse; }
+  th { position: sticky; top: 0; background: #16212c; color: var(--grey); font-weight: normal; text-align: left; padding: 4px 8px; border-bottom: 1px solid #000; }
+  td { padding: 3px 8px; border-bottom: 1px solid #141c24; }
+  tr:nth-child(even) td { background: rgba(255, 255, 255, .025); }
+  tr:hover td { background: rgba(91, 134, 173, .12); }
+  td.price { color: var(--gold); text-align: right; width: 90px; }
+  td.act { width: 70px; text-align: right; }
+  td.act .btn { padding: 2px 10px; }
+  .tier-uncommon { color: var(--t-uncommon); } .tier-rare { color: var(--t-rare); } .tier-epic { color: var(--t-epic); } .tier-legendary { color: var(--t-legendary); }
+
+  td.chg { width: 70px; text-align: right; }
+  .up { color: #7ad85a; } .down { color: #ff6b5b; } .flat { color: var(--grey); }
+  td.name { cursor: pointer; }
+  td.name:hover { text-decoration: underline; }
+
+  /* Overview and item page */
+  .pane { flex: 1; overflow-y: auto; padding: 10px; display: none; flex-direction: column; gap: 10px; }
+  .pane.show { display: flex; }
+  .head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .head .big { font-size: 20px; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+  .head .px { font-size: 20px; color: var(--gold); font-weight: bold; text-shadow: 1px 1px 0 #000; }
+  .facts { display: flex; gap: 1px; background: #000; border: 1px solid #000; }
+  .facts div { flex: 1; background: #0d141b; padding: 6px 10px; }
+  .facts span { display: block; color: var(--grey); }
+  .facts b { color: #fff; font-size: 14px; }
+  .ranges { display: flex; gap: 4px; margin-left: auto; }
+  .ranges .btn { padding: 2px 10px; }
+  .chart { position: relative; background: #070b0f; border: 1px solid #000; box-shadow: inset 0 0 0 1px #1c2630; }
+  .chart canvas { display: block; width: 100%; }
+  .tip { position: absolute; pointer-events: none; background: #0b1117; border: 1px solid var(--steel-line); padding: 4px 8px; white-space: nowrap; display: none; box-shadow: 2px 2px 0 #000; }
+  .tip b { color: #fff; }
+  .news td { padding: 4px 6px; }
+  .news td:first-child { color: var(--dim); width: 120px; }
+  .movers { display: flex; gap: 10px; }
+  .movers .win { flex: 1; }
+
+  /* Cases */
+  #cases { flex-direction: column; }
+  .reel-win { height: 190px; }
+  .reel { position: relative; flex: 1; overflow: hidden; background: #05080b; margin: 8px; border: 1px solid #000; box-shadow: inset 0 0 0 1px #24313e; }
+  .strip { position: absolute; top: 12px; left: 0; display: flex; gap: 4px; will-change: transform; }
+  .tile { width: 116px; height: 112px; flex: none; border: 1px solid #000; background: linear-gradient(#1d2732, #0d1319); display: flex; flex-direction: column; justify-content: flex-end; text-align: center; position: relative; }
+  .tile::before { content: ""; position: absolute; inset: 14px 30px 40px; background: linear-gradient(135deg, #3a4652, #1a2129); clip-path: polygon(0 40%, 70% 40%, 70% 20%, 100% 20%, 100% 55%, 30% 55%, 25% 100%, 8% 100%, 12% 55%, 0 55%); }
+  .tile b { font-weight: normal; padding: 0 4px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+  .tile i { height: 5px; display: block; }
+  .tile.uncommon i { background: var(--t-uncommon); } .tile.rare i { background: var(--t-rare); } .tile.epic i { background: var(--t-epic); } .tile.legendary i { background: var(--t-legendary); }
+  .tile.legendary { background: linear-gradient(#3d3010, #0d1319); }
+  .marker { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--gold); box-shadow: 0 0 0 1px #000; z-index: 2; }
+  .marker::before, .marker::after { content: ""; position: absolute; left: -6px; border: 7px solid transparent; }
+  .marker::before { top: 0; border-top-color: var(--gold); }
+  .marker::after { bottom: 0; border-bottom-color: var(--gold); }
+  .crates { display: flex; gap: 8px; flex: none; }
+  .hist { flex: 1; }
+  .hist td.when { color: var(--dim); width: 110px; }
+  .hist td.st { width: 90px; color: var(--grey); }
+  .hist td.st.waiting { color: var(--warn); } .hist td.st.trashed { color: var(--dim); }
+  .hist tr.trashed td:not(.act) { text-decoration: line-through; text-decoration-color: rgba(255,255,255,.3); }
+  .hist td.act { width: 200px; white-space: nowrap; }
+  .btn.red { background: linear-gradient(#c8473a, #6e1a12); box-shadow: inset 0 1px 0 #f08a7e; }
+  .crate { flex: 1; }
+  .crate .body { display: flex; gap: 14px; padding: 12px; flex: 1; }
+  .box { width: 120px; height: 96px; flex: none; position: relative; border: 1px solid #000; background: repeating-linear-gradient(90deg, #4a3a22 0 18px, #3e301b 18px 20px); box-shadow: inset 0 0 0 3px #2a2014; }
+  .box::before { content: ""; position: absolute; left: -1px; right: -1px; top: 30px; height: 14px; background: #222; border-top: 1px solid #000; border-bottom: 1px solid #000; }
+  .box::after { content: ""; position: absolute; left: 50%; top: 26px; width: 22px; height: 22px; margin-left: -11px; background: linear-gradient(#ddd, #888); border: 1px solid #000; }
+  .box.specops { background: repeating-linear-gradient(90deg, #26313b 0 18px, #1e272f 18px 20px); box-shadow: inset 0 0 0 3px #11171c; }
+  .box.specops::after { background: linear-gradient(var(--gold), #9a6a00); }
+  .odds { flex: 1; align-self: flex-start; }
+  .odds td { padding: 2px 4px; }
+  .odds td:last-child { text-align: right; color: var(--grey); }
+  .crate .foot { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-top: 1px solid #000; background: var(--track); }
+
+  /* Roulette */
+  #roulette { flex-direction: column; }
+  .wheel-win { height: 150px; flex: none; }
+  .slot { width: 70px; height: 70px; flex: none; border: 1px solid #000; display: grid; place-items: center; font: bold 20px Tahoma; color: #fff; text-shadow: 1px 1px 0 #000; box-shadow: inset 0 2px 0 rgba(255,255,255,.2), inset 0 -3px 0 rgba(0,0,0,.35); }
+  .slot.red, .dot.red { background: #b8231a; } .slot.black, .dot.black { background: #262c33; } .slot.green, .dot.green { background: #2e8a1a; }
+  .rbar { display: flex; align-items: center; gap: 10px; padding: 0 8px 8px; }
+  .rbar .bar { flex: 1; width: auto; margin: 0; }
+  .rbar .bar i { background: linear-gradient(var(--orange-top), var(--orange-bot)); }
+  .dot { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1px solid #000; border-radius: 50%; font-size: 10px; color: #fff; font-weight: normal; }
+  .betbox { display: flex; gap: 6px; align-items: center; padding: 8px; flex-wrap: wrap; }
+  .betbox input { width: 110px; }
+  .cols { display: flex; gap: 8px; flex: 1; min-height: 0; }
+  .col { flex: 1; }
+  .col > .btn { margin: 6px; padding: 8px; font-weight: bold; }
+  .col .btn.black { background: linear-gradient(#4a525b, #15191d); box-shadow: inset 0 1px 0 #6a737c; }
+  .col .btn.green { background: linear-gradient(#52b03a, #1c5a10); box-shadow: inset 0 1px 0 #9be08a; }
+  .col .sum { display: flex; justify-content: space-between; padding: 3px 8px; border-bottom: 1px solid #000; background: var(--track); color: var(--grey); }
+  .col td { padding: 2px 8px; } .col td:last-child { text-align: right; color: var(--gold); }
+  .col tr.me td:first-child { color: var(--gold); }
+  .slot.hit { position: relative; z-index: 1; outline: 2px solid var(--gold); outline-offset: -2px; animation: hit .45s 3; }
+  @keyframes hit { 50% { transform: scale(1.14); filter: brightness(1.6); } }
+  .reel.flash-red { animation: flash-red 1.2s; } .reel.flash-black { animation: flash-black 1.2s; } .reel.flash-green { animation: flash-green 1.6s; }
+  @keyframes flash-red { 0%, 30% { background: #4a0f0a; } }
+  @keyframes flash-black { 0%, 30% { background: #20262c; } }
+  @keyframes flash-green { 0%, 20%, 40% { background: #1c5a10; } 10%, 30% { background: #05080b; } }
+  .pop { position: absolute; left: 50%; top: 50%; z-index: 3; pointer-events: none; white-space: nowrap; text-align: center; font: bold 36px Tahoma; color: var(--gold);
+    text-shadow: -2px 0 #000, 2px 0 #000, 0 -2px #000, 0 2px #000, 3px 3px 0 #000; animation: pop 2.6s forwards; }
+  .pop.jackpot { font-size: 50px; color: #fff3b0; }
+  .pop.lose { font-size: 24px; color: #c9d1d9; }
+  .pop small { display: block; font-size: 13px; color: #fff; }
+  @keyframes pop {
+    0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+    10% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+    18%, 70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -110%) scale(1); opacity: 0; }
+  }
+  #roulette.jackpot .wheel-win { animation: jackpot .3s 6; }
+  @keyframes jackpot { 50% { box-shadow: 0 0 0 2px var(--gold), 0 0 24px rgba(255, 194, 51, .6); } }
+  .money { transform-origin: right center; }
+  .money.up { animation: money-up 1.6s; } .money.down { animation: money-down .6s; }
+  @keyframes money-up { 0%, 60% { color: var(--ok); transform: scale(1.25); } }
+  @keyframes money-down { 0% { color: #ff6b5b; } }
+  .col.lost { opacity: .45; } .col.won td:last-child { color: var(--ok); }
+
+  /* Stats */
+  #stats { flex-direction: column; overflow-y: auto; }
+  .card { display: flex; gap: 16px; padding: 12px; align-items: center; }
+  .badge { width: 64px; height: 64px; border: 1px solid #000; display: grid; place-items: center; font: bold 26px Tahoma; color: #000; box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.35); }
+  .rank { font-size: 18px; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+  .bar { height: 9px; background: #05080b; border: 1px solid #000; width: 260px; margin-top: 4px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(#8cf06a, #2e8a1a); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: #000; border-top: 1px solid #000; }
+  .grid div { background: #0d141b; padding: 8px 10px; }
+  .grid b { display: block; font-size: 16px; color: #fff; text-shadow: 1px 1px 0 #000; }
+  .grid span { color: var(--grey); }
+  .two { display: flex; gap: 8px; }
+  .two .win { flex: 1; }
+  .two td { padding: 4px 8px; }
+
+  /* Chat */
+  .lines { flex: 1; overflow-y: auto; padding: 4px 6px; line-height: 15px; user-select: text; }
+  .lines p { margin: 0; word-wrap: break-word; }
+  .lines .n { color: #8cc8ff; }
+  .lines .tag { color: var(--warn); }
+  .lines .wts { color: #6be36b; } .lines .wtb { color: #ff7a6b; } .lines .drop { color: var(--t-legendary); } .lines .me { color: var(--gold); } .lines .sys { color: var(--grey); }
+  .say { display: flex; gap: 4px; padding: 6px; border-top: 1px solid #000; background: var(--track); }
+  .say input { flex: 1; }
+
+  footer { padding: 3px 10px; color: var(--grey); background: #0a1016; border-top: 1px solid #000; display: flex; justify-content: space-between; }
+
+  /* Modal */
+  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; place-items: center; z-index: 10; }
+  .shade.show { display: grid; }
+  .shade .win { width: 340px; }
+  .shade .msg { padding: 14px 12px; line-height: 17px; }
+  .shade .acts { display: flex; justify-content: flex-end; gap: 6px; padding: 8px; border-top: 1px solid #000; background: var(--track); }
+  .shade .big { font-size: 16px; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">DEAD ZONE<small>Market</small></div>
+  <nav>
+    <button class="btn on" data-page="market">Market</button>
+    <button class="btn" data-page="cases">Cases</button>
+    <button class="btn" data-page="roulette">Roulette</button>
+    <button class="btn" data-page="stats">Stats</button>
+  </nav>
+  <div class="who">
+    <div class="money" id="money">$0</div>
+    <div><span class="light" id="light"></span><span id="status">Connecting</span></div>
+  </div>
+</header>
+<div class="banner">A world is open. You can browse, but buying, cases and roulette are off until you quit to the lobby, or the game would overwrite your balance.</div>
+
+<main>
+  <section class="page show" id="market">
+    <div class="win cats"><h2>Categories</h2><div id="cats"></div></div>
+    <div class="win list">
+      <h2 id="catTitle">Guns</h2>
+      <div class="tools"><input type="text" id="search" placeholder="Search" style="flex:1"></div>
+      <div class="rows" id="table"><table><thead><tr><th>Item</th><th style="text-align:right">Price</th><th style="text-align:right">24h</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="pane" id="overview">
+        <div class="head"><span class="big">Market index</span><span class="px" id="idxNow"></span><span id="idxChg"></span>
+          <div class="ranges" data-for="index"></div></div>
+        <div class="chart"><canvas id="idxChart" height="220"></canvas><div class="tip"></div></div>
+        <div style="color:var(--grey)">Average gun price against its normal price. 100 is normal. Click any gun to see its own graph.</div>
+        <div class="win"><h2>News</h2><table class="news" id="news"></table></div>
+        <div class="movers">
+          <div class="win"><h2>Biggest gains, 24h</h2><table id="gainers"></table></div>
+          <div class="win"><h2>Biggest drops, 24h</h2><table id="losers"></table></div>
+        </div>
+      </div>
+      <div class="pane" id="item"></div>
+    </div>
+  </section>
+
+  <section class="page" id="cases">
+    <div class="win reel-win"><h2>Case opening <span id="reelNote">Pick a case below</span></h2>
+      <div class="reel"><div class="marker"></div><div class="strip" id="strip"></div></div>
+    </div>
+    <div class="crates" id="crates"></div>
+    <div class="win hist"><h2>Case history <span id="histNote"></span></h2>
+      <div class="rows"><table><thead><tr><th>Opened</th><th>Case</th><th>Drop</th><th>Status</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="page" id="roulette">
+    <div class="win wheel-win"><h2>Roulette <span id="rLast"></span></h2>
+      <div class="reel"><div class="marker"></div><div class="strip" id="rstrip"></div></div>
+      <div class="rbar"><span id="rTime" style="width:110px"></span><div class="bar"><i id="rFill"></i></div></div>
+    </div>
+    <div class="win"><div class="betbox">
+      <span>Bet</span><input type="text" id="rAmt" value="100" inputmode="numeric">
+      <button class="btn" data-q="clear">Clear</button><button class="btn" data-q="10">+10</button><button class="btn" data-q="100">+100</button><button class="btn" data-q="1000">+1k</button>
+      <button class="btn" data-q="half">1/2</button><button class="btn" data-q="double">x2</button><button class="btn" data-q="max">Max</button>
+      <span style="margin-left:auto;color:var(--grey)" id="rMine"></span>
+    </div></div>
+    <div class="cols">
+      <div class="win col" data-c="red"><h2>Red <span>1 to 7, pays 2x</span></h2><button class="btn red">Bet on red</button><div class="sum"></div><div class="rows"><table></table></div></div>
+      <div class="win col" data-c="green"><h2>Green <span>0, pays 14x</span></h2><button class="btn green">Bet on green</button><div class="sum"></div><div class="rows"><table></table></div></div>
+      <div class="win col" data-c="black"><h2>Black <span>8 to 14, pays 2x</span></h2><button class="btn black">Bet on black</button><div class="sum"></div><div class="rows"><table></table></div></div>
+    </div>
+  </section>
+
+  <section class="page" id="stats"></section>
+
+  <div class="win" id="chat">
+    <h2>Market chat <span id="online"></span></h2>
+    <div class="lines" id="lines"></div>
+    <form class="say" id="say"><input type="text" id="sayText" maxlength="120" placeholder="Say something" autocomplete="off"><button class="btn">Send</button></form>
+  </div>
+</main>
+<footer><span id="queued"></span><span>Gun prices move with the market. Everything else sells at shop price.</span></footer>
+
+<div class="shade" id="shade"><div class="win"><h2 id="mTitle"></h2><div class="msg" id="mBody"></div><div class="acts" id="mActs"></div></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => "$" + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let cat = { products: [], cases: [], tiers: [] }, state = null, busy = false;
+
+// ---- Ranks, same rules as the mod ----
+const GROUPS = ["Copper", "Iron", "Gold", "Redstone", "Emerald", "Diamond"], GROUP_COLORS = ["#c7704a", "#d8d8d8", "#f5c542", "#e0443a", "#3ccb6a", "#5fe0e0"];
+const TOP = 18;
+const tier = rr => Math.min(TOP, Math.floor(Math.max(0, rr) / 100));
+const rankName = t => t >= TOP ? "Netherite" : GROUPS[Math.floor(t / 3)] + " " + (t % 3 + 1);
+const rankColor = t => t >= TOP ? "#b49aa2" : GROUP_COLORS[Math.floor(t / 3)];
+
+// ---- Modal ----
+function modal(title, body, acts) {
+  $("mTitle").textContent = title; $("mBody").innerHTML = body; $("mActs").innerHTML = "";
+  for (const [label, cls, fn] of acts) {
+    const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = label;
+    b.onclick = () => { $("shade").classList.remove("show"); fn && fn(); };
+    $("mActs").append(b);
+  }
+  $("shade").classList.add("show");
+}
+const oops = msg => modal("Market", esc(msg), [["OK", "", null]]);
+
+// ---- Tabs ----
+document.querySelectorAll("nav .btn").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav .btn").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("show", p.id === b.dataset.page));
+});
+
+// ---- Market ----
+const CATS = [
+  ["Market overview", null],
+  ["Guns: all", p => p.cat === "guns"],
+  ...["uncommon", "rare", "epic", "legendary"].map(t => [t[0].toUpperCase() + t.slice(1), p => p.cat === "guns" && p.tier === t, true]),
+  ["Attachments", p => p.cat === "attachments"],
+  ...["uncommon", "rare", "epic", "legendary"].map(t => [t[0].toUpperCase() + t.slice(1), p => p.cat === "attachments" && p.tier === t, true]),
+  ["Ammo and meds", p => p.cat === "ammoMeds"], ["TaCZ gear", p => p.cat === "gear"], ["Armor", p => p.cat === "armor"],
+  ["Materials", p => p.cat === "materials"], ["Kits", p => p.cat === "kits"],
+];
+let catIdx = 0;
+function drawCats() {
+  $("cats").innerHTML = CATS.map(([n, f, sub], i) => `<button class="${sub ? "sub " : ""}${i === catIdx ? "on" : ""}" data-i="${i}">${n} ${f ? `<span style="color:var(--dim)">${cat.products.filter(f).length}</span>` : ""}</button>`).join("");
+  $("cats").querySelectorAll("button").forEach(b => b.onclick = () => { catIdx = +b.dataset.i; openItem = null; $("search").value = ""; drawCats(); drawRows(); });
+}
+// Guns trade at the market price; everything else at the shop price.
+const priceOf = p => state?.quotes?.[p.id]?.price ?? p.price;
+const chg = c => c == null ? `<span class="flat">-</span>` : `<span class="${c > 0.0005 ? "up" : c < -0.0005 ? "down" : "flat"}">${c > 0 ? "+" : ""}${(c * 100).toFixed(1)}%</span>`;
+let openItem = null;
+function drawRows() {
+  const q = $("search").value.trim().toLowerCase();
+  const view = openItem ? "item" : !q && !CATS[catIdx][1] ? "overview" : "table";
+  $("table").style.display = view === "table" ? "" : "none";
+  $("overview").classList.toggle("show", view === "overview");
+  $("item").classList.toggle("show", view === "item");
+  if (view === "overview") { $("catTitle").innerHTML = "Market overview"; return drawOverview(); }
+  if (view === "item") { $("catTitle").innerHTML = `${esc(openItem.name)} <span>${openItem.tier}</span>`; return drawItem(); }
+  const list = cat.products.filter(q ? p => p.name.toLowerCase().includes(q) : CATS[catIdx][1]);
+  $("catTitle").innerHTML = q ? `Search <span>${list.length} found</span>` : `${CATS[catIdx][0]} <span>${list.length} items</span>`;
+  const locked = !state || state.locked;
+  $("rows").innerHTML = list.map(p => `<tr><td class="tier-${p.tier} ${p.cat === "guns" ? "name" : ""}" data-id="${p.id}">${esc(p.name)}${p.tier ? ` <span style="color:var(--dim)">${p.tier}</span>` : ""}</td>
+    <td class="price">${fmt(priceOf(p))}</td><td class="chg">${p.cat === "guns" ? chg(state?.quotes?.[p.id]?.change) : ""}</td>
+    <td class="act"><button class="btn" data-id="${p.id}" ${locked || (state && state.balance < priceOf(p)) ? "disabled" : ""}>Buy</button></td></tr>`).join("");
+  $("rows").querySelectorAll("button").forEach(b => b.onclick = () => buy(cat.products.find(p => p.id === b.dataset.id)));
+  $("rows").querySelectorAll("td.name").forEach(td => td.onclick = () => { openItem = cat.products.find(p => p.id === td.dataset.id); drawRows(); });
+}
+$("search").oninput = () => { openItem = null; drawRows(); };
+
+// ---- Graphs: one price line, with sales as bars in their own strip underneath (never two y-axes) ----
+const ranges = { index: "7d", item: "7d" };
+const series = {};
+async function loadSeries(id, range) {
+  const key = id + range, hit = series[key];
+  if (hit && Date.now() - hit.at < 60_000) return hit.pts;
+  const pts = await (await fetch(`/api/history?id=${id}&range=${range}`)).json();
+  series[key] = { pts, at: Date.now() };
+  return pts;
+}
+function rangeButtons(el, which, redraw) {
+  el.innerHTML = ["1d", "7d", "30d"].map(r => `<button class="btn ${ranges[which] === r ? "on" : ""}" data-r="${r}">${r.toUpperCase()}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { ranges[which] = b.dataset.r; redraw(); });
+}
+function niceStep(span, n) { const raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw); }
+function chart(canvas, pts, { money = true, range = "7d" } = {}) {
+  const dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = +canvas.getAttribute("height"), vol = pts[0]?.volume != null;
+  canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.height = H + "px";
+  const c = canvas.getContext("2d"); c.scale(dpr, dpr);
+  const L = 8, R = 58, T = 10, priceH = vol ? H - 70 : H - 30, volTop = priceH + 12, volH = vol ? 34 : 0;
+  const ps = pts.map(p => p.price), lo0 = Math.min(...ps), hi0 = Math.max(...ps), pad = (hi0 - lo0) * 0.12 || hi0 * 0.05;
+  const step = niceStep(hi0 - lo0 + pad * 2, 4), lo = Math.floor((lo0 - pad) / step) * step, hi = Math.ceil((hi0 + pad) / step) * step;
+  const x = i => L + (W - L - R) * (i / (pts.length - 1)), y = v => T + (priceH - T) * (1 - (v - lo) / (hi - lo));
+  const label = v => money ? fmt(v) : v.toFixed(step < 1 ? 1 : 0);
+  c.font = "11px Tahoma"; c.textBaseline = "middle";
+  // Grid and price axis
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    c.strokeStyle = "#16202a"; c.lineWidth = 1; c.beginPath(); c.moveTo(L, Math.round(y(v)) + .5); c.lineTo(W - R, Math.round(y(v)) + .5); c.stroke();
+    c.fillStyle = "#7d8995"; c.fillText(label(v), W - R + 6, y(v));
+  }
+  // Time labels
+  c.textBaseline = "top"; c.fillStyle = "#7d8995";
+  const fmtT = t => range === "1d" ? new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  for (let k = 0; k <= 4; k++) { const i = Math.round((pts.length - 1) * k / 4), s = fmtT(pts[i].t), w = c.measureText(s).width; c.fillText(s, Math.min(W - R - w, Math.max(L, x(i) - w / 2)), H - 14); }
+  // Area and line
+  const grad = c.createLinearGradient(0, T, 0, priceH); grad.addColorStop(0, "rgba(255,194,51,.22)"); grad.addColorStop(1, "rgba(255,194,51,0)");
+  c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(x(i), y(p.price)) : c.moveTo(x(i), y(p.price)));
+  c.lineTo(x(pts.length - 1), priceH); c.lineTo(x(0), priceH); c.closePath(); c.fillStyle = grad; c.fill();
+  c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(x(i), y(p.price)) : c.moveTo(x(i), y(p.price)));
+  c.strokeStyle = "#ffc233"; c.lineWidth = 2; c.lineJoin = "round"; c.stroke();
+  // Sales strip
+  if (vol) {
+    const vmax = Math.max(...pts.map(p => p.volume)) || 1, bw = Math.max(1, (W - L - R) / pts.length - 2);
+    c.fillStyle = "#3d6386";
+    pts.forEach((p, i) => { const h = Math.max(1, volH * p.volume / vmax); c.fillRect(x(i) - bw / 2, volTop + volH - h, bw, h); });
+    c.fillStyle = "#7d8995"; c.textBaseline = "middle"; c.fillText("Sales", W - R + 6, volTop + volH / 2);
+  }
+  // Crosshair and tooltip
+  const tip = canvas.nextElementSibling;
+  canvas.onmousemove = e => {
+    const r = canvas.getBoundingClientRect(), i = Math.max(0, Math.min(pts.length - 1, Math.round((e.clientX - r.left - L) / (W - L - R) * (pts.length - 1))));
+    chart(canvas, pts, { money, range }); // redraw clean, then overlay
+    const cx = canvas.getContext("2d"); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.strokeStyle = "rgba(255,255,255,.35)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(Math.round(x(i)) + .5, T); cx.lineTo(Math.round(x(i)) + .5, volTop + volH); cx.stroke();
+    cx.fillStyle = "#ffc233"; cx.strokeStyle = "#070b0f"; cx.lineWidth = 2; cx.beginPath(); cx.arc(x(i), y(pts[i].price), 4.5, 0, 7); cx.fill(); cx.stroke();
+    const p = pts[i], when = new Date(p.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    tip.innerHTML = `<span style="color:var(--grey)">${when}</span><br><b>${label(p.price)}</b>${vol ? `<br><span style="color:var(--grey)">${p.volume.toLocaleString()} sold</span>` : ""}`;
+    tip.style.display = "block";
+    const tx = x(i) + 12 + tip.offsetWidth > W - R ? x(i) - 12 - tip.offsetWidth : x(i) + 12;
+    tip.style.left = tx + "px"; tip.style.top = Math.max(4, y(p.price) - tip.offsetHeight - 8) + "px";
+  };
+  canvas.onmouseleave = () => { tip.style.display = "none"; chart(canvas, pts, { money, range }); };
+}
+
+async function drawOverview() {
+  rangeButtons(document.querySelector('.ranges[data-for="index"]'), "index", drawOverview);
+  const pts = await loadSeries("index", ranges.index);
+  const now = pts[pts.length - 1].price, first = pts[0].price;
+  $("idxNow").textContent = now.toFixed(1);
+  $("idxChg").innerHTML = chg((now - first) / first) + ` <span style="color:var(--grey)">over ${ranges.index.toUpperCase()}</span>`;
+  if (!$("idxChart").matches(":hover")) chart($("idxChart"), pts, { money: false, range: ranges.index }); // don't wipe the crosshair on refresh
+  $("news").innerHTML = (state?.news ?? []).map(n => `<tr><td>${when(n.start * 3600000)}</td><td class="tier-${n.tier}">${esc(n.text)}</td></tr>`).join("");
+  const guns = cat.products.filter(p => p.cat === "guns" && state?.quotes?.[p.id]).sort((a, b) => state.quotes[b.id].change - state.quotes[a.id].change);
+  const row = p => `<tr><td class="tier-${p.tier} name" data-id="${p.id}">${esc(p.name)}</td><td class="price">${fmt(priceOf(p))}</td><td class="chg">${chg(state.quotes[p.id].change)}</td></tr>`;
+  $("gainers").innerHTML = guns.slice(0, 6).map(row).join("");
+  $("losers").innerHTML = guns.slice(-6).reverse().map(row).join("");
+  document.querySelectorAll("#gainers td.name, #losers td.name").forEach(td => td.onclick = () => { openItem = cat.products.find(p => p.id === td.dataset.id); drawRows(); });
+}
+
+async function drawItem() {
+  const p = openItem, q = state?.quotes?.[p.id] ?? {};
+  if (!$("itemChart")) {
+    $("item").innerHTML = `<div class="head"><button class="btn" id="back">Back</button><span class="big tier-${p.tier}">${esc(p.name)}</span><span class="px" id="itPx"></span><span id="itChg"></span>
+      <button class="btn orange" id="itBuy" style="margin-left:auto">Buy</button></div>
+      <div class="facts"><div><span>Listings</span><b id="itList"></b></div><div><span>Sold, 24h</span><b id="itVol"></b></div><div><span>Shop price</span><b>${fmt(p.price)}</b></div><div><span>You'd get selling one</span><b id="itSell"></b></div></div>
+      <div class="head"><span style="color:var(--grey)">Median sale price</span><div class="ranges" data-for="item"></div></div>
+      <div class="chart"><canvas id="itemChart" height="260"></canvas><div class="tip"></div></div>`;
+    $("back").onclick = () => { openItem = null; $("item").innerHTML = ""; drawRows(); };
+    $("itBuy").onclick = () => buy(p);
+  }
+  $("itPx").textContent = fmt(q.price ?? p.price);
+  $("itChg").innerHTML = chg(q.change) + ` <span style="color:var(--grey)">24h</span>`;
+  $("itList").textContent = (q.listings ?? 0).toLocaleString();
+  $("itVol").textContent = (q.volume ?? 0).toLocaleString();
+  $("itSell").textContent = fmt(Math.floor((q.price ?? p.price) * (1 - (state?.fee ?? .15)))) + " after 15% fee";
+  $("itBuy").disabled = !state || state.locked || state.balance < (q.price ?? p.price);
+  rangeButtons(document.querySelector('.ranges[data-for="item"]'), "item", drawItem);
+  const pts = await loadSeries(p.id, ranges.item);
+  if (!$("itemChart").matches(":hover")) chart($("itemChart"), pts, { range: ranges.item });
+}
+
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", body: JSON.stringify(body) });
+  return r.json();
+}
+function buy(p) {
+  const what = p.cat === "kits" ? p.items.length + " items" : "";
+  modal("Buy item", `<div class="big tier-${p.tier}">${esc(p.name)}</div>${what ? `<div style="color:var(--grey)">${what}</div>` : ""}<p>Price: <span style="color:var(--gold)">${fmt(priceOf(p))}</span><br>Balance after: ${fmt(state.balance - priceOf(p))}</p><span style="color:var(--grey)">It'll be in your inventory next time you load into a world.</span>`,
+    [["Buy", "orange", async () => {
+      const r = await post("/api/buy", { id: p.id });
+      if (r.error) return oops(r.error);
+      say({ cls: "sys", text: `Purchased ${p.name} for ${fmt(r.price)}. Queued for delivery.` });
+      refresh();
+    }], ["Cancel", "", null]]);
+}
+
+// ---- Cases ----
+function drawCrates() {
+  $("crates").innerHTML = cat.cases.map(c => `<div class="win crate"><h2>${c.name}</h2>
+    <div class="body"><div class="box ${c.id}"></div><table class="odds">${c.odds.map((o, i) => o ? `<tr><td class="tier-${cat.tiers[i]}">${cat.tiers[i][0].toUpperCase() + cat.tiers[i].slice(1)} gun</td><td>${(o * 100).toFixed(o < .1 ? 0 : 0)}%</td></tr>` : "").join("")}</table></div>
+    <div class="foot"><span class="money">${fmt(c.price)}</span><button class="btn orange" data-id="${c.id}">Open case</button></div></div>`).join("");
+  $("crates").querySelectorAll("button").forEach(b => b.onclick = () => openCase(b.dataset.id));
+  drawCaseButtons();
+}
+function drawCaseButtons() {
+  $("crates").querySelectorAll("button").forEach(b => {
+    const c = cat.cases.find(x => x.id === b.dataset.id);
+    b.disabled = busy || !state || state.locked || state.balance < c.price;
+  });
+}
+const when = t => { const d = new Date(t), today = new Date().toDateString() === d.toDateString(); return (today ? "Today " : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " ") + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
+const STATUS = { waiting: "Waiting", delivered: "Delivered", trashed: "Trashed", sold: "Sold" };
+function drawHistory() {
+  const drops = state.drops;
+  const spent = drops.reduce((a, d) => a + d.casePrice - (d.status === "trashed" ? d.refund : 0) - (d.soldFor || 0), 0);
+  const legend = drops.filter(d => d.tier === "legendary").length;
+  $("histNote").textContent = drops.length ? `${drops.length} opened, ${legend} legendary, ${fmt(spent)} spent after refunds` : "";
+  $("hist").innerHTML = drops.map(d => `<tr class="${d.status}"><td class="when">${when(d.at)}</td><td>${esc(d.caseName)}</td><td class="tier-${d.tier}">${esc(d.name)}</td>
+    <td class="st ${d.status}">${STATUS[d.status]}${d.soldFor ? " " + fmt(d.soldFor) : ""}</td><td class="act">${d.status === "waiting" ? `<button class="btn orange" data-sell="${d.id}" ${state.locked ? "disabled" : ""}>Sell +${fmt(d.sellFor)}</button> <button class="btn red" data-id="${d.id}" ${state.locked ? "disabled" : ""}>Trash +${fmt(d.refund)}</button>` : ""}</td></tr>`).join("")
+    || `<tr><td colspan="5" style="color:var(--grey)">No cases opened yet.</td></tr>`;
+  $("hist").querySelectorAll("button[data-id]").forEach(b => b.onclick = () => trash(state.drops.find(d => d.id === b.dataset.id)));
+  $("hist").querySelectorAll("button[data-sell]").forEach(b => b.onclick = () => sell(state.drops.find(d => d.id === b.dataset.sell)));
+}
+function sell(d) {
+  modal("Sell on market", `<div class="big tier-${d.tier}">${esc(d.name)}</div><p>Sells at today's market price for <span style="color:var(--gold)">${fmt(d.sellFor)}</span> after the 15% market fee. The gun won't be delivered.</p>`,
+    [["Sell", "orange", async () => {
+      const r = await post("/api/sell", { id: d.id });
+      if (r.error) return oops(r.error);
+      say({ cls: "sys", text: `Sold ${d.name} on the market for ${fmt(r.amount)}.` });
+      refresh();
+    }], ["Keep", "", null]]);
+}
+function trash(d) {
+  modal("Trash drop", `<div class="big tier-${d.tier}">${esc(d.name)}</div><p>You get <span style="color:var(--gold)">${fmt(d.refund)}</span> back (20% of the ${esc(d.caseName)}) and the gun won't be delivered.</p>`,
+    [["Trash", "red", async () => {
+      const r = await post("/api/trash", { id: d.id });
+      if (r.error) return oops(r.error);
+      say({ cls: "sys", text: `Trashed ${d.name} for ${fmt(r.refund)}.` });
+      refresh();
+    }], ["Keep", "", null]]);
+}
+const tile = g =>`<div class="tile ${g.tier}"><b>${esc(g.name)}</b><i></i></div>`;
+function idleStrip() {
+  const guns = cat.products.filter(p => p.cat === "guns");
+  $("strip").style.transition = "none"; $("strip").style.transform = "translateX(0)";
+  $("strip").innerHTML = Array.from({ length: 12 }, (_, i) => tile(guns[(i * 37) % guns.length])).join("");
+}
+
+let audio;
+function tick() {
+  audio ??= new AudioContext();
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = "square"; o.frequency.value = 1800; g.gain.setValueAtTime(.04, audio.currentTime); g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + .03);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .03);
+}
+
+async function openCase(id) {
+  const c = cat.cases.find(x => x.id === id);
+  busy = true; drawCaseButtons();
+  const r = await post("/api/open", { id });
+  if (r.error) { busy = false; drawCaseButtons(); return oops(r.error); }
+  refresh();
+  const strip = $("strip"), reel = strip.parentElement, W = 120; // tile + gap
+  strip.style.transition = "none"; strip.style.transform = "translateX(0)";
+  strip.innerHTML = r.reel.map(tile).join("");
+  strip.offsetWidth; // apply the reset before animating
+  const end = r.winAt * W + 58 - reel.clientWidth / 2 + (Math.random() - .5) * 90;
+  strip.style.transition = "transform 6s cubic-bezier(.1, .75, .15, 1)";
+  strip.style.transform = `translateX(${-end}px)`;
+  $("reelNote").textContent = "Opening " + c.name;
+  let last = 0;
+  const watch = () => {
+    const x = -new DOMMatrix(getComputedStyle(strip).transform).m41, n = Math.floor((x + reel.clientWidth / 2) / W);
+    if (n !== last) { last = n; tick(); }
+    if (busy) requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+  strip.addEventListener("transitionend", () => {
+    busy = false; drawCaseButtons();
+    const w = r.win;
+    $("reelNote").textContent = "Last drop: " + w.name;
+    say({ cls: "drop", text: `${state.name} unboxed ${w.name} (${w.tier}) from a ${c.name}` });
+    modal("Case opened", `<div class="big tier-${w.tier}">${esc(w.name)}</div><div class="tier-${w.tier}">${w.tier[0].toUpperCase() + w.tier.slice(1)} gun</div><p style="color:var(--grey)">Market price ${fmt(w.price)}. It'll be in your inventory next time you load into a world.</p>`,
+      [["Open another", "orange", () => openCase(id)], [`Sell +${fmt(w.sellFor)}`, "orange", () => sell(w)], [`Trash +${fmt(w.refund)}`, "red", () => trash({ ...w, caseName: c.name })], ["Keep", "", null]]);
+  }, { once: true });
+}
+
+// ---- Roulette: rounds on a shared 20s clock. The other bettors are made up per round; your bets roll on the server. ----
+const WHEEL = [0, 11, 5, 10, 6, 9, 7, 8, 1, 14, 2, 13, 3, 12, 4], SW = 74, ROUND = 20000, BETTING = 12000, SPIN = 6000, SNAP = 400;
+const colorOf = n => n === 0 ? "green" : n <= 7 ? "red" : "black";
+const mine = { red: 0, black: 0, green: 0 };
+let rRound = -1, rResult = null, rPast = [], rLastN = 0, rSeen = -1, rSpinning = false, rBeep = 0, rStreak = 0;
+const roundRng = k => { const r = rng(Math.imul(k ^ (k >>> 16), 0x9E3779B1) ^ 0xD0B1E); r(); r(); return r; };
+const fakeRoll = k => Math.floor(roundRng(k)() * 15); // what rolled in rounds you sat out
+function fakeBets(k) {
+  const r = roundRng(k); r();
+  return Array.from({ length: 4 + Math.floor(r() * 12) }, () => {
+    const c = r() < .08 ? "green" : r() < .5 ? "red" : "black";
+    const amt = Math.round((c === "green" ? 20 + r() * 300 : 30 + r() ** 3 * 4000) / 10) * 10;
+    return { who: gamertag(r), c, amt, at: r() * (BETTING - 1500) };
+  }).sort((a, b) => b.amt - a.amt);
+}
+const rOffset = (n, rep, jitter = 0) => (rep * 15 + WHEEL.indexOf(n)) * SW + 35 + jitter - $("rstrip").parentElement.clientWidth / 2;
+function rPark() { const s = $("rstrip"); s.style.transition = "none"; s.style.transform = `translateX(${-rOffset(rLastN, 1)}px)`; }
+const pending = () => mine.red + mine.black + mine.green;
+const rShown = () => $("roulette").classList.contains("show");
+
+// Sounds, all synthesized
+function tone(f, at, dur, type = "square", vol = .05) {
+  audio ??= new AudioContext();
+  const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+}
+const coins = n => { for (let i = 0; i < n; i++) tone(2200 + Math.random() * 1600, i * .045, .05, "triangle", .035); };
+const sfx = {
+  chip: () => { tone(1500, 0, .03, "triangle", .06); tone(1000, .03, .05, "triangle", .06); },
+  beep: () => tone(880, 0, .08, "square", .04),
+  go: () => { tone(660, 0, .08); tone(1320, .08, .14); },
+  land: () => { tone(180, 0, .18, "triangle", .14); tone(90, 0, .25, "sine", .18); },
+  win: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .07, .25, "square", .05)); setTimeout(() => coins(10), 300); },
+  jackpot: () => { [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * .09, .3, "square", .05)); setTimeout(() => coins(30), 750); },
+  lose: () => { tone(196, 0, .18, "sawtooth", .04); tone(147, .16, .35, "sawtooth", .04); },
+};
+
+// Balance counts up or down instead of jumping
+let shownMoney = null, moneyAnim = 0, holdMoney = false;
+function showMoney(v, flash) {
+  const from = shownMoney ?? v, id = ++moneyAnim, el = $("money");
+  shownMoney = v;
+  if (flash) { el.classList.remove("up", "down"); el.offsetWidth; el.classList.add(flash); }
+  if (from === v) { el.textContent = fmt(v); return; }
+  const t0 = performance.now(), d = flash === "up" ? 1400 : 600;
+  const step = now => {
+    if (id !== moneyAnim) return;
+    const p = Math.min(1, (now - t0) / d);
+    el.textContent = fmt(from + (v - from) * (1 - (1 - p) ** 3));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function pop(html, cls) {
+  const el = document.createElement("div");
+  el.className = "pop " + cls; el.innerHTML = html;
+  $("rstrip").parentElement.append(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+async function rSpin(k) {
+  const placed = { ...mine }, bet = pending();
+  rResult = { k, placed, bet: 0, win: 0, shown: false };
+  mine.red = mine.black = mine.green = 0;
+  let n = fakeRoll(k);
+  if (bet) {
+    holdMoney = true; // don't give the result away before the wheel stops
+    const r = await post("/api/roulette", { bets: placed });
+    if (r.error) { holdMoney = false; rResult.placed = {}; oops(r.error); } else { n = r.n; rResult.bet = bet; rResult.win = r.win; showMoney(shownMoney - bet, "down"); refresh(); }
+  }
+  rResult.n = n;
+  const s = $("rstrip"), reel = s.parentElement;
+  s.querySelectorAll(".hit").forEach(x => x.classList.remove("hit"));
+  rPark(); s.style.filter = "blur(3px)"; s.offsetWidth;
+  rSpinning = true;
+  if (rShown()) sfx.go();
+  // Lands somewhere inside the tile, then snaps to its centre.
+  s.style.transition = `transform ${SPIN}ms cubic-bezier(.12, .8, .2, 1), filter ${SPIN * .55}ms ease-in`;
+  s.style.transform = `translateX(${-rOffset(n, 6, (Math.random() - .5) * 56)}px)`;
+  s.style.filter = "blur(0)";
+  let last = -1;
+  const watch = () => {
+    const x = -new DOMMatrix(getComputedStyle(s).transform).m41, i = Math.floor((x + reel.clientWidth / 2) / SW);
+    if (i !== last && last !== -1 && rShown()) tick();
+    last = i;
+    if (rSpinning) requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+  // Timers, not transitionend: that never fires while the tab is hidden.
+  setTimeout(() => {
+    s.style.transition = `transform ${SNAP}ms cubic-bezier(.3, 1.6, .5, 1)`;
+    s.style.transform = `translateX(${-rOffset(n, 6)}px)`;
+  }, SPIN + 150);
+  const res = rResult; setTimeout(() => land(n, res), SPIN + 150 + SNAP);
+}
+
+function land(n, res) {
+  const s = $("rstrip"), reel = s.parentElement, c = colorOf(n);
+  rSpinning = false; rLastN = n; res.shown = true;
+  rPast = [...rPast, n].slice(-10);
+  [...s.children].forEach((x, i) => x.classList.toggle("hit", i % 15 === WHEEL.indexOf(n)));
+  reel.classList.remove("flash-red", "flash-black", "flash-green"); reel.offsetWidth; reel.classList.add("flash-" + c);
+  if (rShown()) sfx.land();
+  if (res.bet) {
+    holdMoney = false;
+    rStreak = res.win ? rStreak + 1 : 0;
+    const streak = rStreak >= 2 ? `<small>${rStreak} wins in a row</small>` : "";
+    if (res.win) {
+      const big = n === 0 || res.win >= res.bet * 4;
+      pop(`+${fmt(res.win)}${streak}`, big ? "win jackpot" : "win");
+      if (big) { sfx.jackpot(); $("roulette").classList.remove("jackpot"); $("roulette").offsetWidth; $("roulette").classList.add("jackpot"); } else sfx.win();
+    } else { pop(`-${fmt(res.bet)}`, "lose"); sfx.lose(); }
+    showMoney(state.balance, res.win ? "up" : undefined);
+    say({ cls: "sys", text: `Roulette rolled ${n} ${c}. You bet ${fmt(res.bet)}` + (res.win ? ` and won ${fmt(res.win)}.` : " and lost it.") });
+  }
+  crowd(n, res);
+  drawBets();
+}
+
+// The channel reacts to greens and to your wins.
+function crowd(n, res) {
+  const r = rng(Date.now() ^ 0xC0FFEE), lines = [];
+  if (n === 0) {
+    for (let i = 0, m = 2 + Math.floor(r() * 3); i < m; i++) lines.push(pickR(r, ["GREEN", "green lets gooo", "who hit green??", "called it", "14x ez", "no way green", "I had 300 on green LOL", "i left green for ONE round", "greeeeen"]));
+  } else if (r() < .25) lines.push(pickR(r, ["rigged", `${colorOf(n)} again??`, "6 reds in a row last night", "all in next round", "down 4k today lol", "one more and I stop", "ez"]));
+  if (res.win) lines.push(pickR(r, res.win >= 1000 ? [`gg ${state.name}`, `nice hit ${state.name}`, "who is this guy", "spare some?", "save some for us lol"] : ["gg", "nice", "lucky"]));
+  else if (res.bet >= 1000 && r() < .5) lines.push(pickR(r, ["unlucky", "rip", "F", "it'll come back"]));
+  lines.forEach((text, i) => setTimeout(() => say({ who: gamertag(r), text }), 600 + i * (500 + r() * 1200)));
+}
+
+function drawBets() {
+  if (rRound < 0) return;
+  const t = Date.now() % ROUND, open = t < BETTING && !rResult, list = fakeBets(rRound).filter(b => rResult || b.at <= t);
+  const done = rResult?.shown, won = done && colorOf(rResult.n);
+  for (const col of document.querySelectorAll(".col")) {
+    const c = col.dataset.c, rows = list.filter(b => b.c === c), me = mine[c] || rResult?.placed?.[c];
+    if (me) rows.unshift({ who: state?.name ?? "You", amt: me, me: true });
+    const pay = c === "green" ? 14 : 2;
+    col.classList.toggle("won", !!done && won === c); col.classList.toggle("lost", !!done && won !== c);
+    col.querySelector(".sum").innerHTML = `<span>${rows.length} bet${rows.length === 1 ? "" : "s"}</span><span>${fmt(rows.reduce((a, b) => a + b.amt, 0))}</span>`;
+    col.querySelector("table").innerHTML = rows.map(b => `<tr class="${b.me ? "me" : ""}"><td>${esc(b.who)}</td><td>${done && won === c ? "+" + fmt(b.amt * pay) : fmt(b.amt)}</td></tr>`).join("");
+    col.querySelector("button").disabled = !open || !state || state.locked;
+  }
+  $("rMine").textContent = pending() ? `Your bets ${fmt(pending())}, balance after ${fmt((state?.balance ?? 0) - pending())}` : "";
+  $("rLast").innerHTML = "Last rolls " + rPast.map(n => `<span class="dot ${colorOf(n)}">${n}</span>`).join(" ");
+  rSeen = list.length;
+}
+
+function rTick() {
+  const now = Date.now(), k = Math.floor(now / ROUND), t = now % ROUND, left = Math.ceil((BETTING - t) / 1000);
+  if (k !== rRound) { rRound = k; rResult = null; rSeen = -1; rBeep = 0; $("rstrip").querySelectorAll(".hit").forEach(x => x.classList.remove("hit")); }
+  if (t >= BETTING && !rResult) rSpin(k);
+  if (!rSpinning && !rResult) rPark(); // keeps it centred, also after the tab was hidden
+  if (t < BETTING && left <= 3 && left !== rBeep) { rBeep = left; if (rShown()) sfx.beep(); }
+  $("rTime").textContent = t < BETTING ? `Rolling in ${((BETTING - t) / 1000).toFixed(1)}s` : rResult?.shown ? `Rolled ${rResult.n}` : "Rolling";
+  $("rTime").style.color = t < BETTING && left <= 3 ? "var(--warn)" : "";
+  $("rFill").style.width = (t < BETTING ? 100 * (1 - t / BETTING) : 0) + "%";
+  if (rSeen !== fakeBets(k).filter(b => rResult || b.at <= t).length) drawBets();
+}
+
+function rouletteStart() {
+  const k = Math.floor(Date.now() / ROUND);
+  rPast = Array.from({ length: 10 }, (_, i) => fakeRoll(k - 10 + i)); rLastN = rPast[9];
+  $("rstrip").innerHTML = Array.from({ length: 8 * 15 }, (_, i) => { const n = WHEEL[i % 15]; return `<div class="slot ${colorOf(n)}">${n}</div>`; }).join("");
+  const amt = () => Math.max(0, parseInt($("rAmt").value.replace(/\D/g, "")) || 0);
+  document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => {
+    const q = b.dataset.q, a = amt(), max = Math.max(0, (state?.balance ?? 0) - pending());
+    $("rAmt").value = Math.min(max, q === "clear" ? 0 : q === "half" ? Math.floor(a / 2) : q === "double" ? a * 2 : q === "max" ? max : a + +q);
+  });
+  document.querySelectorAll(".col").forEach(col => col.querySelector("button").onclick = () => {
+    const a = amt();
+    if (!a) return oops("Enter how much to bet.");
+    if (pending() + a > state.balance) return oops("Not enough money.");
+    mine[col.dataset.c] += a; sfx.chip(); drawBets();
+  });
+  setInterval(rTick, 100); rTick();
+}
+
+// ---- Stats ----
+const CONTRACTS = { KILLS: "Kill %d enemies", HEADSHOTS: "Get %d headshot kills", EXTRACT: "Extract %d times", FAR_KILL: "Kill %d enemies from 60 m or more", TRIPLE: "Get %d triple kills", AIRDROP: "Loot %d airdrops", BOSS: "Kill %d boss" };
+function drawStats() {
+  const s = state, st = s.stats, t = tier(s.rr), inTier = t >= TOP ? s.rr - TOP * 100 : s.rr % 100;
+  const kd = st.deaths ? (st.kills / st.deaths).toFixed(2) : st.kills;
+  const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "0%";
+  const cells = [
+    ["Kills", st.kills.toLocaleString()], ["Deaths", st.deaths.toLocaleString()], ["K/D", kd], ["Headshots", `${st.headshots.toLocaleString()} <small style="color:var(--grey)">${pct(st.headshots, st.kills)}</small>`],
+    ["Raids", st.raids.toLocaleString()], ["Extractions", `${st.extractions.toLocaleString()} <small style="color:var(--grey)">${pct(st.extractions, st.raids)}</small>`], ["Longest kill", st.longestKill + " m"], ["Bosses", st.bosses.toLocaleString()],
+    ["Medals", st.medals.toLocaleString()], ["Season peak", rankName(tier(st.seasonPeakRr))], ["All-time peak", rankName(tier(st.peakRr))], ["Balance", fmt(s.balance)],
+  ];
+  $("stats").innerHTML = `
+    <div class="win"><h2>Profile <span>Season ${s.season}</span></h2>
+      <div class="card"><div class="badge" style="background:${rankColor(t)}">${t >= TOP ? "N" : GROUPS[Math.floor(t / 3)][0]}</div>
+        <div><div style="font-size:14px;color:#fff">${s.clan ? `<span style="color:var(--warn)">[${esc(s.clan)}]</span> ` : ""}${esc(s.name)}</div>
+        <div class="rank" style="color:${rankColor(t)}">${rankName(t)} <span style="font-size:12px;color:var(--grey);font-weight:normal">${inTier} rr${s.pending ? `, +${s.pending} pending` : ""}</span></div>
+        <div class="bar"><i style="width:${t >= TOP ? 100 : inTier}%"></i></div></div></div>
+      <div class="grid">${cells.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
+    </div>
+    <div class="two">
+      <div class="win"><h2>Today's contracts</h2><table>${s.contracts.map(c => `<tr><td>${(CONTRACTS[c.type] || c.type).replace("%d", c.target)}</td><td style="text-align:right;color:${c.progress >= c.target ? "var(--ok)" : "var(--grey)"}">${c.progress >= c.target ? "Done" : c.progress + "/" + c.target}</td></tr>`).join("") || `<tr><td style="color:var(--grey)">None yet today.</td></tr>`}</table></div>
+      <div class="win"><h2>Past seasons</h2><table>${s.history.map(h => `<tr><td>Season ${h.season}</td><td style="text-align:right;color:${rankColor(tier(h.peak))}">${rankName(tier(h.peak))}</td></tr>`).join("") || `<tr><td style="color:var(--grey)">This is your first season.</td></tr>`}</table></div>
+    </div>`;
+}
+
+// ---- State ----
+async function refresh() {
+  try { state = await (await fetch("/api/state")).json(); } catch { $("status").textContent = "App closed"; return; }
+  document.body.classList.toggle("locked", state.locked);
+  if (!holdMoney) showMoney(state.balance);
+  const t = tier(state.rr);
+  $("light").style.background = state.locked ? "var(--warn)" : "var(--ok)";
+  $("status").innerHTML = `<span style="color:${rankColor(t)}">${rankName(t)}</span>  ${esc(state.name)}`;
+  $("queued").textContent = state.queued ? `${state.queued} item${state.queued === 1 ? "" : "s"} waiting for delivery. They'll be in your inventory next time you load into a world.` : "Nothing waiting for delivery.";
+  drawRows(); drawCaseButtons(); drawStats(); drawHistory(); drawBets();
+}
+
+// ---- Market chat: made-up traders, fixed by the clock so it reads the same if you reopen the app ----
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const WORDS = ["ghost","viper","reaper","shadow","wolf","raven","frost","blaze","storm","hawk","nova","toxic","rogue","havoc","pixel","venom","cobra","titan","zero","drift","sniper","bandit","chaos","lunar","rust","static","echo","ember","spectre","jinx","kilo","bravo","noodle","potato","goose","taco","waffle","pickle","bean","cheese","salty","sweaty","tilted","lagging","afk","noscope","camper","rat"];
+const SUFFIX = ["x","_","TV","YT","OG","Pro","God","Main","Gaming","HD"];
+const CLANS = ["VXN","NOX","IRC","HLP","BLK","ASH","RDL","PLR","WRC","LOW","NTH","CLD","DLK","PPR","OXD","SND","GRY","KGD","NUL","NSH"];
+const pickR = (r, a) => a[Math.floor(r() * a.length)];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+function gamertag(r) {
+  const a = pickR(r, WORDS), b = pickR(r, WORDS);
+  const n = [() => "xX_" + cap(a) + "_Xx", () => cap(a) + (100 + Math.floor(r() * 900)), () => a + "_" + b, () => cap(a) + (r() < .5 ? "TTV" : "YT"),
+    () => cap(a) + cap(b) + (r() < .5 ? "" : 1 + Math.floor(r() * 99)), () => cap(a) + pickR(r, SUFFIX),
+    () => a.replace(/e/g, "3").replace(/a/g, "4").replace(/o/g, "0").replace(/i/g, "1") + (r() < .5 ? "" : 2000 + Math.floor(r() * 20)), () => "i" + cap(a) + "ii"][Math.floor(r() * 8)]();
+  return r() < 1 / 3 ? `[${pickR(r, CLANS)}] ${n}` : n;
+}
+const short = n => n >= 1000 ? (n / 1000).toFixed(n % 1000 ? 1 : 0) + "k" : String(n);
+function chatLine(slot) {
+  const r = rng(Math.imul(slot ^ (slot >>> 16), 0x9E3779B1) ^ 0x5EED); // imul: a plain multiply loses the low bits
+  if (r() < .3) return null; // gaps, so it doesn't tick like a clock
+  const who = gamertag(r), guns = cat.products.filter(p => p.cat === "guns");
+  if (!guns.length) return null;
+  const g = pickR(r, guns), g2 = pickR(r, guns), other = pickR(r, cat.products), off = p => Math.round(p * (.85 + r() * .3) / 10) * 10;
+  const k = r();
+  if (k < .22) return { who, tag: "WTS", cls: "wts", text: pickR(r, [`${g.name} ${short(off(priceOf(g)))}`, `${g.name} + 200 ammo, ${short(off(priceOf(g) + 60))} obo`, `${other.name} cheap, pm`, `${g.name} ${short(off(priceOf(g)))} or trade for ${g2.name}`]) };
+  if (k < .40) return { who, tag: "WTB", cls: "wtb", text: pickR(r, [`${g.name}, paying ${short(off(priceOf(g)))}`, `any legendary, paying well`, `${other.name} x${2 + Math.floor(r() * 8)}`, `${g.name} with silencer`]) };
+  if (k < .50) { const l = pickR(r, guns.filter(x => x.tier === "legendary").concat(guns.filter(x => x.tier === "epic"))); return { cls: "drop", text: `${who} unboxed ${l.name} (${l.tier}) from a ${r() < .7 ? "Spec ops case" : "Field case"}` }; }
+  const news = state?.news?.[0];
+  if (news && k < .58) {
+    const crash = news.text.includes("falling"), T = news.tier;
+    return { who, text: pickR(r, crash
+      ? [`${T} prices are tanking lol`, `buying the ${T} dip`, `just lost half my inventory value to that update`, `don't sell ${T} now, it bounces back`, `${T} market is dead`]
+      : [`${T} prices going crazy`, `should've kept my ${T} guns`, `${g.name} up again, selling now`, `${T} only going up from here`, `who's still holding ${T}?`]) };
+  }
+  return { who, text: pickR(r, [
+    `pc ${g.name}?`, `${g.name} or ${g2.name}?`, `anyone selling ${other.name}`, `${g.name} is overpriced rn`, `field cases are a scam lol`,
+    `just opened 6 spec ops, all rares`, `lf trade ${g.name} for ${g2.name}`, `who has ${g.name}`, `prices went up since maintenance`,
+    `${g.name} is underrated`, `going raiding, selling everything after`, `price check ${other.name}`, `how much is ${g.name} worth now`,
+    `lost my ${g.name} in a raid again`, `scammer alert, check names before trading`, `${g2.name} > ${g.name}`, `legendary drop rate is fake`,
+    `need 2 for raid, SEA 2`, `bought ${g.name} for ${short(off(priceOf(g)))}, good deal?`, `${short(off(priceOf(g)))} for ${g.name} is a steal`]) };
+}
+
+const lines = $("lines"), EVERY = 4500;
+function say(l) {
+  const atBottom = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 30;
+  const p = document.createElement("p");
+  const tag = l.tag ? `<span class="${l.cls}">[${l.tag}]</span> ` : l.cls === "drop" ? `<span class="drop">[Drop]</span> ` : l.cls === "me" ? `<span class="me">[You]</span> ` : l.cls === "sys" ? `<span class="sys">[System]</span> ` : "";
+  p.innerHTML = tag + (l.who ? `<span class="${l.cls === "me" ? "me" : "n"}">${esc(l.who)}</span>: ` : "") + `<span class="${l.cls === "drop" || l.cls === "sys" ? l.cls : ""}">${esc(l.text)}</span>`;
+  lines.append(p);
+  while (lines.children.length > 150) lines.firstChild.remove();
+  if (atBottom) lines.scrollTop = lines.scrollHeight;
+}
+let lastSlot = Math.floor(Date.now() / EVERY);
+function chatTick() {
+  const now = Math.floor(Date.now() / EVERY);
+  for (let s = lastSlot + 1; s <= now; s++) { const l = chatLine(s); if (l) say(l); }
+  lastSlot = now;
+  const h = new Date().getHours() + new Date().getMinutes() / 60, day = Math.pow((1 + Math.cos((h - 21) / 24 * Math.PI * 2)) / 2, 1.3);
+  $("online").textContent = Math.round((2800 + 15500 * day) * .07 + Math.sin(Date.now() / 60000) * 12).toLocaleString() + " in channel";
+}
+
+// Your messages get a reply now and then, from someone who seems to have read them.
+$("say").onsubmit = e => {
+  e.preventDefault();
+  const text = $("sayText").value.trim();
+  if (!text || !state) return;
+  $("sayText").value = "";
+  say({ cls: "me", who: state.name, text });
+  const r = rng(Date.now()), low = text.toLowerCase();
+  if (r() > .55) return;
+  const g = pickR(r, cat.products.filter(p => p.cat === "guns"));
+  const reply = /wts|sell/.test(low) ? pickR(r, ["how much", "pm me", "price?", "still got it?", "I'll take it if it's cheap"])
+    : /wtb|buy/.test(low) ? pickR(r, [`I have one, ${short(priceOf(g))}`, "how much you paying", "check the shop lol", "pm"])
+    : /\?$/.test(low) ? pickR(r, ["idk", "yeah", "nah", "depends", "ask in SEA 2"])
+    : pickR(r, ["lol", "true", "fr", "same", "gg", "real", "nah", "^"]);
+  setTimeout(() => say({ who: gamertag(r), text: reply }), 1500 + r() * 4000);
+};
+
+// ---- Start ----
+(async () => {
+  cat = await (await fetch("/api/catalog")).json();
+  drawCats(); drawCrates(); idleStrip(); rouletteStart();
+  document.querySelector(`nav [data-page="${location.hash.slice(1)}"]`)?.click(); // #cases / #stats opens that tab
+  openItem = cat.products.find(p => "#" + p.id === location.hash) ?? null; // #guns.rare.3 opens that gun's page
+  const now = Math.floor(Date.now() / EVERY);
+  for (let s = now - 60; s <= now; s++) { const l = chatLine(s); if (l) say(l); }
+  lines.scrollTop = lines.scrollHeight;
+  await refresh();
+  setInterval(refresh, 3000); setInterval(chatTick, 500); chatTick();
+})();
+</script>
+</body>
+</html>

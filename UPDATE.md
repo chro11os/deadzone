@@ -10,7 +10,7 @@ Most numbers here can be changed in the instance's `config/` folder. Each sectio
 
 ### Lobby
 
-The game opens on a lobby instead of the Minecraft title screen, and you come back to it when you leave a world. It's styled like a 2009 online shooter client: a steel title bar with the server, ping and clock, a scrolling notice ticker, glossy buttons and a carbon-fibre background.
+The game opens on a lobby instead of the Minecraft title screen, and you come back to it when you leave a world. It's styled like a 2009 online shooter client: a steel title bar with the server, ping and clock, a scrolling notice ticker, framed buttons and a dark blue background.
 
 | What | How it works |
 |---|---|
@@ -21,15 +21,15 @@ The game opens on a lobby instead of the Minecraft title screen, and you come ba
 | Go to base | loads your most recently played world (its name is under the buttons) |
 | Stats | your full career card, the same one as holding Tab in game: current, season peak and top rank, Netherite ingots, career stats and past seasons. Esc or Back returns to the lobby. |
 | Worlds, Settings, Quit | the normal world list, options and quit |
-| Rank card | your rank, RR, money and K/D, top right |
+| Rank card | your rank, RR and money, top right |
 | Players online | follows your computer's clock: busiest around 9pm, quietest in the morning, about 15% busier at weekends |
 | Friends | 12 friends, the same ones every time. Each has hours they usually play, comes online for about 40 minutes at a time, and is either in a raid or in the lobby. Names are coloured by rank (close to yours). Hover a name to see the rank. |
 
 Mod Menu isn't on the lobby. Open it from the pause menu in a world.
 
-The same look covers every Minecraft menu: options, the world list, Create World, loading screens and the pause menu. Buttons are glossy steel, sliders have a dark track and a steel handle, lists sit on a dark panel, the Create World tabs are steel with the open one in orange, tooltips are dark with a steel frame, and outside a world the background is carbon fibre instead of dirt. Icon buttons and checkboxes keep the vanilla look.
+The same look covers every Minecraft menu: options, the world list, Create World, loading screens and the pause menu. All of it is drawn from the Kenney Fantasy UI Borders tiles: steel buttons, sliders with a panel track and handle, lists on a dark panel, Create World tabs with the open one in orange, tooltips in a framed panel, and outside a world a dark blue gradient instead of dirt. Icon buttons and checkboxes keep the vanilla look.
 
-In game, the HUD uses it too: the health panel, compass, money, rank badge, stats and contracts sit on dark see-through panels with a steel edge, bars are glossy, and the hotbar is steel slots with the selected one in orange. Inventories, chests, furnaces and other containers are tinted steel blue (your character in the inventory keeps its real colours).
+In game, the HUD is plain off-black panels with an off-white edge, and the hotbar is dark slots with the selected one edged in off-white. Inventories, chests, furnaces and other containers are vanilla.
 
 The hotbar has three slots: two for guns (keys 1 and 2) and a knife slot (key 3). The knife slot only takes a knife: a dagger from Lankreren's Daggers (wood to diamond: one material on top of a stick) or any sword. A knife you pick up goes there on its own if the slot is empty. You can't drop it with Q, throw it out of a menu, or throw a dagger from it with right-click, and you can only take it out by swapping in another knife. It still drops when you die.
 
@@ -52,7 +52,7 @@ A separate window, outside Minecraft, for shopping, cases and your stats. Open i
 
 On average a Field case returns about 89% of its price in shop value, and a Spec ops case about 87%.
 
-**Market-only stock.** These are only sold in the app (`attachments` and `gear` in `shop.json`):
+**Market-only stock.** These are only sold in the app (`gear` in `shop.json`; attachments are in the in-game shop too):
 
 | What | Price |
 |---|---|
@@ -75,9 +75,9 @@ The Market tab's list has Attachments (with a filter per rarity) and TaCZ gear n
 | Market overview | the market index (average gun price against normal, 100 = normal) over 1, 7 or 30 days, the latest news, and the biggest gains and drops of the day |
 | Gun page | price, 24h change, listings, sales in the last 24h, shop price and what you'd get selling one, plus a price graph with daily sales underneath. Hover the graph for the price at any point. |
 
-The price is the same for everyone at the same moment, so closing and reopening the app shows the same history. The market chat reacts to the latest update.
+**Bots and your trades.** Other traders buy and sell every gun a few times a day, and they lean the way a price has been moving, so a rise or a drop tends to carry on for a while. Your own trades move prices too: each gun you buy pushes its price up about 3%, each one you sell or pull from a case pushes it down about 3%. A push fades over a day or two, and no single gun can move more than about 50% from this. Buying a gun and selling it straight back always loses money (the 15% fee plus the price moving against you), so pumping a gun doesn't pay. The market remembers its history between sessions (`config/deadzone/market.json`); the first time you open the app it fills in a week of bot trading.
 
-Sell a case drop on the market for today's price minus a 15% market fee, from the result window or the history, while it's still waiting for delivery.
+Sell a gun on the market for today's price minus a 15% market fee, from the result window or the case history, while it's still waiting for delivery. That covers guns you bought on the Market tab as well as case drops. They show in the history as "Market buy", so you can hold one and sell it when the price is better, until you next load into a world and it's delivered.
 
 Don't want a drop and don't want to sell it? Trash it, from the result window or the history, for 20% of the case price back: $60 for a Field case, $180 for a Spec ops case. It only works while the drop is still waiting for delivery. Once it's in your inventory, sell it at the base shop instead.
 
@@ -101,13 +101,28 @@ Player movement is Counter-Strike: Source style, from the MinehopLite mod. It re
 | View bobbing | off. The camera doesn't sway as you walk (Options > Video Settings > View Bobbing). |
 | Landing slowdown, stamina | off |
 | Weight (armor, spare guns, full inventory) | removed |
-| Gun handling (holding, aiming or reloading any gun) | no effect on speed, for all 174 guns |
+| Gun handling (holding, aiming or reloading a gun) | no effect on speed, except shotguns: 20% faster while holding one, aiming or reloading it (14 shotguns) |
 
-Movement is the same speed whatever you carry or do with your gun. The Agility gun enchantment and kill streak Speed are the extras on top.
+Movement is the same speed whatever you carry or do with your gun, apart from the shotgun bonus. The Agility gun enchantment and kill streak Speed are the extras on top.
 
 The tuning is in Minehop's config (Mod Menu > Minehop, or its file in `config/` after the first launch): `sv_friction`, `sv_accelerate`, `sv_airaccelerate`, `sv_maxairspeed`, `speed_mul`, `sv_gravity`. These are the same names as the CS:S console variables. The mod also has speed and strafe HUDs you can turn on there.
 
 `deadzone-common.toml`: `stepHeight`, `jumpLandingSlowdown` (0 = off), `stamina` (false = off). Gun handling is `MOVEMENT` in `deadzone/tools/tune-guns.ts`.
+
+#### Wall running
+
+Run along a wall while airborne. Everything is in `config/deadzone-common.toml`.
+
+| What | Value |
+|---|---|
+| Turn it off | `wallRun` (default on) |
+| To start | in the air with a wall beside you, holding forward or jump, with no floor within 2 blocks below. You can't be sliding, swimming, climbing, flying or riding. The wall has to be solid a block above and below you too, so a one block ledge doesn't count. |
+| Attach speed | horizontal speed of at least 0.20 blocks per tick (`wallRunMinSpeed`). You must not be heading along the wall, only into it at an angle. Your speed along the wall is kept. |
+| Max time | 60 ticks, 3 seconds (`wallRunMaxTicks`) |
+| While running | you slide along the wall losing about 0.5% speed per tick and falling 0.01 per tick (`wallRunGravity`). It ends if your speed drops under 0.12, you lose the wall for 3 ticks or you land. |
+| Wall jump | press jump while running: up 0.42 (`wallRunJumpUp`) and away from the wall 0.35 (`wallRunJumpOut`) |
+| Cooldown | 10 ticks after a wall jump (`wallRunCooldownTicks`). The same wall can't be grabbed again until you land or touch a different wall. |
+| Camera | leans about 12 degrees toward the wall (`wallRunTiltDegrees`) |
 
 ### Controls
 
@@ -116,7 +131,7 @@ The tuning is in Minehop's config (Mod Menu > Minehop, or its file in `config/` 
 | W A S D, Space, Shift | move, jump, crouch (also grapple and aircraft controls). Moving forward sprints on its own. |
 | Left Ctrl | slide |
 | Q, G | your first and second skill (raids only) |
-| Left / right mouse | shoot / aim, attack / use |
+| Left / right mouse | shoot / aim (aiming a gun switches to first person), attack / use |
 | R | reload, leave an aircraft |
 | E | inventory |
 | 1-3 | hotbar |
@@ -126,7 +141,8 @@ The tuning is in Minehop's config (Mod Menu > Minehop, or its file in `config/` 
 | C | crawl |
 | Z | gun attachments |
 | F | off hand swap |
-| F5, F11 | camera view, fullscreen |
+| V | switch straight to first person, press again to go back to third person |
+| F5, F11 | camera view (cycles first, third back, third front), fullscreen |
 
 Everything else is unbound, including chat (T), drop, fire mode, melee, scope zoom and inventory sorting. Anything below that mentions one of these needs it bound again in Options > Controls. The lobby's Stats button still opens the career card.
 
@@ -163,14 +179,14 @@ Rebind it in Options > Controls > Slide!.
 | Guns | Strongest headshot | Headshot multiplier | Pierce (targets a bullet passes through) |
 |---|---|---|---|
 | Snipers | 19 to 131 | 1.25x to 2.1x | up to 6 |
-| Shotguns | per pellet: 60% of the gun pack's damage | about 1.17x | 1 |
+| Shotguns | per pellet: 72% of the gun pack's damage | about 1.17x | 1 |
 | Everything else | 16 at most | 1.125x to 1.5x | 1 (no passing through) |
 
 A player has 20 HP, so only snipers can kill with one headshot, and not the lightest ones. Every gun's headshot bonus is half of what its gun pack gave it (2x became 1.5x). Non-snipers are also capped at 16 per headshot. Where a gun's base damage was too high for that, its damage was scaled down too, which mostly hit heavy pistols and rifles.
 
-Shotguns skip that cap. Every pellet does the listed damage, so at close range they kill in one shell (AA-12: 10 pellets of 18, Remington 870: 9 of 21.5, SPAS-12: 8 of 28.8). Pellet spread is 30% tighter than the gun pack's.
+Shotguns skip that cap. Every pellet does the listed damage, so at close range they kill in one shell (AA-12: 10 pellets of 21.6, Remington 870: 9 of 25.8, SPAS-12: 8 of 34.6). Pellet spread is 72% tighter than the gun pack's. Reloads take a tenth of the gun pack's time (`SHOTGUN_RELOAD`).
 
-Headshot and shotgun values are set in `deadzone/tools/tune-guns.ts` (`HS_BONUS_SCALE`, `HEADSHOT_CAP`, `HS_FLOOR`, `SHOTGUN_DAMAGE`, `SHOTGUN_SPREAD`). Run `/tacz reload` after changing them.
+Headshot and shotgun values are set in `deadzone/tools/tune-guns.ts` (`HS_BONUS_SCALE`, `HEADSHOT_CAP`, `HS_FLOOR`, `SHOTGUN_DAMAGE`, `SHOTGUN_SPREAD`, `SHOTGUN_RELOAD`). Run `/tacz reload` after changing them.
 
 **Glass.** Bullets break glass blocks, stained and tinted glass, and glass panes, with no drops. Set in `config/tacz-common.toml` (`DestroyGlass`, `DestroyBlocks`).
 
@@ -197,9 +213,11 @@ Bullet damage on these guns is unchanged. The explosion values are `EXPLOSION_DA
 | Headshot | Apex headshot impact, with a juicier squelch and a bone crunch under it (it beats the armor sound on armored heads) |
 | The hit that breaks their armor | Apex shield break, and a plate splitting apart above your crosshair |
 | A kill | a skull emblem under your crosshair (cracked skull on a headshot), Apex kill sound with the Titanfall kill indicator and the Apex knockdown whip layered on top, a red X that snaps over your crosshair, and a diamond emblem under it. Headshot kills play the Apex headshot kill sound and get a brighter red X and a red emblem. |
+| Reloading or eating | a ring around the crosshair fills as it goes and vanishes when done. White for reloads, green for food and drink |
 | Any hit | a hit marker: four short ticks around the crosshair, white on flesh, blue on armor, red (bigger, longer) on a headshot. Quick follow-up hits spread it a little. TaCZ's own hit marker is hidden. |
 | The hit that downs them | an orange marker, the Apex knockdown whip under the hit sound, and an orange knocked-out face saying "knocked" under the crosshair. It doesn't count toward a streak. |
 | Kill streak (kills within 6s of each other) | one pip per kill under the emblem, up to 5, a label (double kill, triple kill, quad kill, rampage), and the kill sound climbs a note each kill |
+
 
 **Kill medals.** Special kills pop a medal under the kill emblem: a diamond plate in the medal's colour with its own icon and its name. Several can land on one kill and line up side by side. Each pays a bonus: bronze $10, silver $25, gold $75. Gold medals play a fanfare. `/stats` counts your medals.
 
@@ -249,7 +267,7 @@ While you aim or fire a gun, your view is eased toward the enemy closest to your
 | What | Value |
 |---|---|
 | Picks up enemies | within 8 degrees of the crosshair and 64 blocks, in line of sight (`aimAssistAngle`) |
-| Pull | strength 6: closes about two thirds of the gap in 0.17s (`aimAssistStrength`, 0 = off) |
+| Pull | strength 0.12, 2% of the old pull of 6 (`aimAssistStrength`, 0 = off) |
 | Sideways | toward the middle of the body |
 | Up and down | only if you're above or below the body, so headshots are left alone |
 | Ignores | downed, invisible and passive mobs |
@@ -258,6 +276,8 @@ While you aim or fire a gun, your view is eased toward the enemy closest to your
 Both settings are in `config/deadzone-common.toml`.
 
 ### Bullet drop
+
+Your own bullets have no drop and no friction. Their speed is at least 1000 (`playerBulletSpeed` in `config/deadzone-common.toml`, default 1000) and they last at most 10 ticks. Explosive launchers are left as they were. The table below applies to enemy guns only.
 
 | Type | Gravity | Min bullet speed |
 |---|---|---|
@@ -397,7 +417,8 @@ A gun, attachment or ammo type's rarity is the lowest loot box tier it drops fro
 - FOV doesn't change with speed (Video Settings > FOV Effects is 0%).
 - A compass bar sits at the top of the screen. Xaero's World Map is still installed, but the minimap is gone.
 - Vehicles: Immersive Aircraft and Warfare Wings.
-- Damage numbers (TSLAT Entity Status) rise straight up from the target at a steady speed and last 1 second, so quick hits stack into a column. They're white while the target still has armor and red when you're hitting health (the hit that breaks armor shows red). They keep a fixed on-screen size past 10 blocks. `particleScale` in `config/tslatentitystatus.json` makes them bigger overall.
+- Enemy health bars (TSLAT Entity Status) show over any enemy you're aiming at, and stay over enemies you've hurt within 64 blocks (`inWorldHUDActivationDistance` in `config/tslatentitystatus.json`). Health you just took off shows as a white segment behind the red. It holds for a second after your last hit, then drains.
+- Damage numbers (TSLAT Entity Status) add up per enemy: each hit replaces the last number with the running total, which rises from the enemy. A second without a hit starts a new total. They rise straight up from the target at a steady speed and last 1 second. They're white while the target still has armor and red when you're hitting health (the hit that breaks armor shows red). They keep a fixed on-screen size past 10 blocks. `particleScale` in `config/tslatentitystatus.json` makes them bigger overall.
 - Grappling hooks (Grappling Hook Mod: Restitched). Its settings are in `config/grapplemod.json`.
 - Inventory sorting (Client Sort): sorts a chest or your inventory from a key (middle-click by default). Keys and sort order are in Mod Menu > Client Sort.
 - Anvils have no level cap: "Too Expensive!" is gone, so any combine or repair goes through if you have the levels. Renaming alone still costs at most 39 levels.
@@ -407,36 +428,88 @@ A gun, attachment or ammo type's rarity is the lowest loot box tier it drops fro
 
 ### Skills
 
-Right-click the launch beacon to open the loadout screen. Pick two skills and one passive, then press Deploy. Closing the screen cancels the drop. Your last pick stays selected, and it can't be changed during a raid. Everything is free.
+Right-click the launch beacon to open the loadout screen. It has four columns: two for skills (21 to pick from, you take two), one for passives (15, you take one), and a column of presets. Hover anything for what it does and its tags. Press Deploy, three cards are dealt (see Cards below), then Deploy again starts the raid. Closing either screen cancels the drop. Your last pick stays selected, and it can't be changed during a raid. Everything is free.
 
-Q uses the first skill and G the second (Options > Controls > Deadzone). Skills only work during a raid. Every skill has its own sound (from the 400 Sounds Pack) and particle effect, each passive plays a short cue when the raid starts, and a quiet tick plays when a cooldown finishes. The boxes above the ammo counter show each cooldown. Cooldowns are set in `deadzone-common.toml` (`cooldown_rewind`, `cooldown_swap` and so on); the other numbers are fixed.
+Q uses the first skill and G the second (Options > Controls > Deadzone). Skills only work during a raid. Every skill has its own sound and particle effect, and a quiet tick plays when a cooldown finishes. The boxes above the ammo counter show each cooldown.
 
-| Skill | Does | Cooldown |
-|---|---|---|
-| Rewind | jump back to where you were 4s ago, with the health you had then | 25s |
-| Swap | trade places with the enemy under your crosshair (48 blocks), stunning them for 1.5s | 20s |
-| Yank | drag the enemy under your crosshair in front of you, stunned for 1.5s | 20s |
-| Anchor | press once to mark a spot, again within 30s to snap back | 20s |
-| Slam | in mid-air, dive; landing does 12 damage and stuns for 2s within 6 blocks | 15s |
-| Disguise | wear your last kill's skin for 12s; enemies ignore you unless they're within 4 to 10 blocks (higher ranks see through from further) or you shoot | 40s |
-| Turncoat | the enemy you aim at glows and fights other enemies for 8s; not bosses | 45s |
-| Hologram | a copy of you runs forward and draws fire for up to 8s; higher ranks catch on after about 3.5s | 25s |
-| False flare | a fake extraction flare where you aim (64 blocks); enemies within 96 blocks who can't see a target go to it | 25s |
-| Bait crate | a fake epic crate that lures enemies within 24 blocks and explodes when one gets close. The blast can hurt you | 30s |
-| Debt | no damage for 5s, then it all lands at once; each kill erases 6 | 40s |
-| Blood rounds | pay 6 HP for 60% more gun damage for 5s | 30s |
-| One bullet | your next shot within 8s does 4x damage; miss and you lose 6 HP (never fatal) | 25s |
-| Double or nothing | your next enemy kill: 50% for a crate two tiers better, 50% for no crate | 45s |
-| Send home | the item in your hand is waiting at base when the raid ends, even if you die | once per raid |
+Every skill and passive number is in `config/deadzone-common.toml`: cooldowns are `cooldown_<skill>` (`cooldown_rewind`, `cooldown_hell_fire`, `cooldown_tank_it_bro` and so on, in seconds) and everything else is `ability_<name>` (`ability_mark_seconds`, `ability_madness_speed`, `ability_hellfire_damage` and so on). The comment above each key says what it does. Fractions are percentages, so 0.2 is 20%.
+
+**Tags.** Each skill has one to three tags: mobility (moves you), info (shows you or hides you from enemies), sustain (keeps you alive), damage, control (messes with enemies).
+
+**Marks.** Remark, Grudge, Contagion, Sonar Pulse and Snare share one mark. A marked enemy glows for 15s (`ability_mark_seconds`). Marks you put on yourself with Remark, or that Grudge, Sonar Pulse and Snare add, all count the same.
+
+| Skill | Tags | Does | Cooldown |
+|---|---|---|---|
+| Rewind | mobility, sustain | jump back to where you were 4s ago, with the health you had then | 25s |
+| Swap | mobility, control | trade places with the enemy under your crosshair (48 blocks), stunning them for 1.5s | 20s |
+| Anchor | mobility | press once to mark a spot, again within 30s to snap back | 20s |
+| Remark | info, damage | mark the enemy under your crosshair: +20% damage to it, 0.5 HP back per hit on it, and killing it gives +10% speed for 4s | 18s |
+| Madness | mobility, sustain | 6s of +60% speed and higher jumps, with regeneration for the first 5s | 25s |
+| Avoid | mobility | every kill stacks a charge, up to 5. Press to spend one: 1.5s of +40% speed during which enemies can't target or hurt you. No aiming and no cooldown. While it's on, the screen edges pulse pale blue and you leave a trail of blue flame and sparks, and spending a charge plays the Totem of Undying sound layered with a beacon swell, an enderman whoosh and an amethyst chime | none |
+| Tank it bro | sustain | 8s of +20% armor and 1 HP/s regen, -15% speed only while you're firing | 22s |
+| Hell fire | mobility, damage, control | launch high into the air. Landing blasts enemies within 5 blocks for 12 damage and stuns them for 2s | 35s |
+| Charge | mobility, control | dash forward 8 blocks, stopping at walls. The first enemy hit is knocked back and staggered for 1s | 14s |
+| Ghost Step | info | 4s with no footstep noise: enemies lose you and go to where you were. Firing ends it | 24s |
+| Cloak | info | 4s where enemies can't see you but can still hear you. Firing ends it | 24s |
+| Decoy | control | place a device at your aim (20 blocks) that fakes gunfire and footsteps for 6s. Enemies within 48 blocks go to look | 20s |
+| Sonar Pulse | info | every enemy within 30 blocks glows through walls for 3s. With Remark equipped it also marks the closest | 20s |
+| Panic Round | control | load one special round (waits 30s). The enemy it hits makes its allies within 10 blocks run for 3s | 26s |
+| Bait | sustain, control | 3s of being loud and taking 40% less damage, and every enemy within 48 blocks that knows about you switches to you | 22s |
+| Overclock | damage | your next magazine fires 40% faster, and you can't reload until it's empty | 20s |
+| Barricade | sustain | a 3x2 wall of spruce planks in front of you for 8s. Enemies use it as cover too | 20s |
+| Snare | control, info | place a trap at your aim (6 blocks). The first enemy over it is rooted for 2s and marked. Two traps out at once, each lasting up to 120s | 16s |
+| Flashbang | control | place it at your aim (20 blocks): enemies within 6 blocks that can see it are blind for 3s | 22s |
+| Grapple | mobility | pull yourself to the block you're aiming at, up to 25 blocks away | 12s |
+| Execute | damage | your next shot on an enemy under 25% health kills it and gives back half this cooldown. Stays armed for 15s | 18s |
 
 | Passive | Does |
 |---|---|
-| Thick skin | 4 more max HP |
-| Light feet | enemies behind you hear you from half as far |
 | Vampire | each kill heals 4 HP |
-| Scavenger | enemy crates roll their tier once more and keep the better one |
-| Recharge | skill cooldowns 20% shorter |
-| Quick exit | extracting takes 40% less time (6s instead of 10) |
+| Ammo Drill | kills refill your current magazine to full |
+| Tinker | skill cooldowns 10% shorter |
+| Risk it | armor -30%, damage +30% |
+| Grudge | the last enemy that hurt you is marked automatically |
+| Contagion | killing a marked enemy passes the mark to the nearest enemy within 12 blocks |
+| Kinetic | no fall damage. The fall becomes a shockwave where you land (5 blocks, 1.5 damage per block fallen, from 3 blocks up) |
+| Momentum | up to +25% damage, the faster you're moving |
+| Hunter's Patience | don't fire for 2s and your next shot does +100% damage |
+| Second Wind | below 25% health, a kill resets the cooldown of whichever skill has the longer wait |
+| Overwatch | +20% damage to enemies that haven't noticed you |
+| Afterimage | after a mobility skill, a copy of you stays where you were for 2s and enemies shoot at it |
+| Scavenger | kills drop 15 rounds for your gun and, half the time, an enchanted golden apple. They vanish after 10s |
+| Adrenaline | getting hurt gives +20% speed for 2s, at most once every 5s |
+| Last Stand | once per raid, a killing blow leaves you on 1 HP with 1s of invulnerability |
+
+**Presets.** One click fills the loadout.
+
+| Preset | Skills | Passive |
+|---|---|---|
+| Predator | Remark, Ghost Step | Contagion |
+| Skydiver | Hell fire, Charge | Kinetic |
+| Snowball | Madness, Avoid | Ammo Drill |
+| Puppeteer | Decoy, Swap | Hunter's Patience |
+| Brawler | Bait, Tank it bro | Second Wind |
+| Glass Cannon | Overclock, Sonar Pulse | Risk it |
+| Assassin | Cloak, Execute | Overwatch |
+| Phantom | Grapple, Charge | Afterimage |
+| Engineer | Barricade, Snare | Scavenger |
+| Blackout | Flashbang, Ghost Step | Overwatch |
+
+Extraction always takes the base time now (see Raids and extraction). Skills and passives only change what you do, not what drops.
+
+### Cards
+
+After you pick skills, three random passive cards are dealt for the raid on a three-reel vertical roulette. It's free, you can't pick or reroll, and they last until the raid ends. Close the screen and come back to the beacon and you keep the same hand. A hand never has the same card twice. Enemies roll cards too: every soldier and bandit has one and bosses have three, from the cards that work for them.
+
+| Rarity (weight) | Cards |
+|---|---|
+| Common (55) | Padded vest +4 max HP, Sharp rounds +5% gun damage, Thick coat +2 armor, First aid kit 0.1 HP/s, Quick hands 7% shorter cooldowns, Packed light 10% faster extract |
+| Uncommon (27) | Hard skin 5% less damage taken, Adrenaline +2 HP per kill, Big lungs +8 max HP, Hollow points +10% gun damage, Plate carrier +4 armor, Stim drip 0.2 HP/s |
+| Rare (12) | Steady rhythm 15% shorter cooldowns, Known route 20% faster extract, Cold nerve 10% less damage taken, Bloodlust +4 HP per kill, Iron body +12 max HP |
+| Epic (5) | Armor piercing +18% gun damage, Heavy plate +7 armor, Field surgeon 0.4 HP/s, Overclock 25% shorter cooldowns |
+| Legendary (1) | Untouchable 20% less damage taken, Feast +8 HP per kill, Ghost 40% faster extract |
+
+Cards of the same kind stack. Enemy cards are limited to max HP, armor, damage dealt, damage taken and regen, and you can't see them in game yet.
 
 ### Raids and extraction
 
@@ -447,13 +520,14 @@ New worlds start with a base already built: a 33x33 deck at y=240 above spawn. Y
 1. Use the base's **Launch Beacon**, or craft your own (glass on top, redstone, compass, redstone in the middle row, three iron ingots on the bottom) and place it within 48 blocks of your bed.
 2. Right-click it. You drop from the sky 1,500-4,000 blocks from your bed, about 80 blocks up, and fall to the ground.
 3. Each raid has 3 exits, 200-500 blocks from where you landed and spread out in different directions. They show as green markers on the compass bar with their distance, and each one has a green beacon beam into the sky that you can see from anywhere, plus a smoke column and a ring on the ground. A far exit's beam is drawn closer than it really is (at most 128 blocks) so it stays visible; it points the right way, and the compass has the real distance.
-4. Stand inside the ring for 10 seconds to go home. You arrive fully healed, bleeding and fire stop, and the armor you're wearing is repaired. Starting the countdown fires a flare that sends every soldier and bandit within 96 blocks after you. Leaving the ring cancels the countdown.
+4. Stand inside the ring for 10 seconds to go home. You arrive fully healed, fire stops, and the armor you're wearing is repaired. Starting the countdown fires a flare that sends every soldier and bandit within 96 blocks after you. Leaving the ring cancels the countdown.
 
 | What | Value |
 |---|---|
 | Drop distance from your bed | 1,500-4,000 blocks (`raidMinDistance`, `raidMaxDistance`) |
 | Exits per raid | 3 (`exitCount`) |
 | Exit distance from where you land | 200-500 blocks (`exitMinDistance`, `exitMaxDistance`) |
+| Raid fee | $100 flat, taken when you deploy and never more than you have (`raidFee`). The same at $500 or $500,000. |
 | Time to extract | 10 seconds (`extractSeconds`) |
 | Exit ring size | 4 blocks across from the center. Any height counts, so you can extract from the street under a rooftop exit. |
 | Enemies the flare alerts | within 96 blocks |
@@ -469,7 +543,7 @@ New worlds start with a base already built: a 33x33 deck at y=240 above spawn. Y
 | Starting zone | 600 blocks wide (`zoneStartSize`), centred 1,500-4,000 blocks from your bed. You land somewhere in the middle 60% of it. |
 | Phases | 4 (`zonePhases`): the zone holds for 30 seconds (`zoneWaitSeconds`), then shrinks over 45 seconds (`zoneShrinkSeconds`). 600, 307, 157, 80, then a final circle of 40 blocks (`zoneEndSize`). About 5 minutes to the final circle. |
 | Outside the zone | 0.2 damage per block past the edge (`zoneDamagePerBlock`), about twice a second, at least 1 each time. The screen goes red as you get close. |
-| Enemies outside the zone | take 5x that damage (`enemyZoneDamageMultiplier`, 4 extra on top of the normal hit), so they die in seconds instead of sitting out the wall at 60 HP |
+| Enemies outside the zone | take 11x that damage (`enemyZoneDamageMultiplier`, 10 extra on top of the normal hit), ignore armor, and are never knocked down: the zone just kills them, so nobody survives in a cubby |
 | Exits | 3. One is always inside the final circle; the others are anywhere in the starting zone and close once the zone passes over them. The compass shows the ones still open. |
 | Enemies around you | a squad of 1-3 spawns 50-90 blocks away whenever fewer than 10 match enemies are within 96 blocks (`zoneNearbyEnemies`). Once the zone is smaller than that, they spawn anywhere inside it. |
 | Enemies you never meet | the rest of the 100 are still in the match: each shrink kills about a third of the share of them caught by the zone, and fights you only see in the kill feed take out more (faster while the lobby is big). |
@@ -509,9 +583,11 @@ Your money is a balance on the HUD, right of the compass. You can't lose it, not
 The **Shop** block is on the starting base, next to the bed. In older worlds, craft one (gold ingot on top, iron + chest + iron in the middle row, three iron on the bottom) and place it within 128 blocks of your bed. It only works inside your safe zone.
 
 - Click an item to buy it. Shift-click something in your own inventory to sell it.
-- The tabs along the bottom are Guns, Ammo and meds, Armor, Materials and Kits. The gold ingot shows your balance.
+- After dying in a raid, the ender chest in the bottom row rebuys everything you lost in one click, at full shop price. Guns come back without attachments or enchantments.
+- The tabs along the bottom are Guns, Ammo and meds, Armor, Materials, Kits and builds, and Attachments. The attachments tab lists all 221, cheapest tier first, 45 to a page; the arrow next to the ender chest turns the page. Enchanted golden apples are under Ammo and meds. The gold ingot shows your balance.
 - A kit is a whole loadout in one click. Hover it to see what's inside. Kits cost 10% less than buying the parts and can't be sold back as a kit (the parts sell normally). Add your own under `kits` in `shop.json`: a name, a price and a list of items, same format as the other tabs.
-- Guns: one row per tier, 9 guns each, picked from that tier's full list. The selection changes every in-game day.
+- Guns: every gun in the pack, cheapest tier first, 45 to a page. The arrow next to the ender chest turns the page.
+- Builds: guns with attachments already fitted (scope or sight, muzzle, grip, extended magazine, whichever that gun takes), listed after the kits. Priced at the gun plus 90% of the attachments.
 
 | Guns | Price | Sells for |
 |---|---|---|
@@ -530,6 +606,60 @@ The **Shop** block is on the starting base, next to the bed. In older worlds, cr
 | AN-94 kit: AN-94 with a Knight QD silencer, 150 rounds of 5.56, SWAT helmet, vest, trousers and shoes | $2,550 |
 
 Prices, stock and the sell rate are in `config/deadzone/shop.json`. It's created on first start, so edit it and restart.
+
+### Faction and base
+
+You run a faction from your base. You hire simulated players, pay each a wage every raid, and each one works a job. The faction has a power rating, ranked against the 20 clans, and the base can grow. Everything is managed at the Faction Desk at your base: right-click it to hire, level up, let go, expand the deck and build. It only works at your base, never during a raid. Everything you buy appears straight away.
+
+| What | How it works |
+|---|---|
+| Recruits | 12 a week, with a name, clan, rank and job. The same list until the week turns over. |
+| Hire cost | $400 per rank tier (rank tier 1 is Copper 1, 19 is Netherite): $400 for Copper 1, $3,600 for Gold 3 |
+| Wage | charged every raid, when you deploy, next to the raid fee: $40 + $15 x rank tier x level |
+| Level up | $300 x rank tier x current level, up to level 5 (6 with the Command center) |
+| Loyalty | starts at 60. Paid: +5 a raid (100 at most). Can't pay them: -15 and they skip that raid's output. At 0 they quit. Wages never take more than you have. |
+| Output | arrives when the raid ends, even if you died. Worth at most 60% of the wage at shop price (75% with the Workshop), so a worker always costs more than they make. |
+
+| Job | Makes per raid |
+|---|---|
+| Ammo maker | ammo from the shop list |
+| Quartermaster | rarer materials: diamond, blaze rod, gold, amethyst, quartz, lapis, glistering melon |
+| Trader | nothing. Each raid they win or lose up to 25% of their wage, settled every raid when you deploy. It averages out to zero. |
+| Guard | nothing yet. Adds power. |
+
+**Power** is the sum of every worker's rank tier x level x loyalty, plus each building's power, plus 10 per deck tier. The desk shows it and your place against the 20 clans (their power grows through a 28 day season).
+
+**Deck.** Each tier makes the base deck bigger and holds more workers. The deck grows the moment you buy it, under your feet, and the invisible fence moves out with it.
+
+| Tier | Deck | Worker slots | Price |
+|---|---|---|---|
+| 0 | 33 x 33 | 3 | start |
+| 1 | 49 x 49 | 6 | $25,000 |
+| 2 | 65 x 65 | 10 | $100,000 |
+| 3 | 97 x 97 | 16 | $400,000 |
+
+**Buildings.** One of each, built on the deck as soon as you buy it. Each hired worker gets a station block on the deck for their job.
+
+| Building | Needs | Price | Does |
+|---|---|---|---|
+| Barracks | tier 1 | $15,000 | 4 more worker slots |
+| Workshop | tier 1 | $20,000 | ammo maker and quartermaster make 25% more |
+| Watchtower | tier 1 | $20,000 | 20 power |
+| Infirmary | tier 2 | $40,000 | 6 power |
+| Armory | tier 2 | $30,000 | 4 power |
+| Trophy hall | tier 2 | $50,000 | 12 power |
+| Command center | tier 3 | $120,000 | one more level on every worker, 25 power |
+
+Your faction is saved in `config/deadzone/faction.dat`.
+
+**People on the base.** Everyone you hire stands on the deck at their station and wanders a few blocks around it, with their name and job over their head. Right-click one to see their job, level, loyalty and whether they're paid up. They can't be hurt. If you let someone go, they leave. Two more people live in market stalls near the beacon:
+
+| Who | What they do |
+|---|---|
+| Trader (stall to the west) | Barters with materials, no money. 16 copper for 8 iron, 24 iron or 16 gold for 1 diamond, 32 gunpowder for 1 blaze rod, 3 diamonds for an enchanted golden apple, 12 diamonds for a netherite ingot. Unlimited uses. |
+| Quest giver (board to the east) | Gives one quest at a time: three times a daily contract's target (30-75 kills, 15-36 headshots, 3-9 extractions, 6-15 kills from 60 m or more, or 3 bosses). The reward is shown when you take it: money at twice a contract's rate, or an Epic or Legendary gun with special abilities (gun enchantments, 1 at level 2 for Epic, 2 at level 3 for Legendary). Progress counts anywhere, in a raid or out. Talk to them again when it's done to collect and get a new one. |
+
+**Structures.** The deck has a trader's stall and a quest board with plazas and roofs, a stone brick watchtower in each corner (hollow, 7 high, a ladder inside and a railed roof you can stand on), and six lamp posts along the middle. They are built once, so anything you break stays broken.
 
 ### Enchanting Anvil
 
@@ -581,7 +711,6 @@ Only gun kills on soldiers and bandits count. You rank up one tier at a time: wh
 
 A typical raid (5 kills, a couple of headshots, extracting 2,000 blocks out) is about 90 RR below Netherite, so reaching Netherite takes at least 18 raids (one tier per extraction at most), usually 20 to 25. In Netherite the same raid is about 15 RR.
 
-Your career stats are always on screen in a small panel at the middle of the left edge: K/D (in your rank's colour), kills, headshot rate, deaths, raids, extraction rate and longest kill. F1 hides it with the rest of the HUD, and it steps aside for the F3 screen.
 
 **Daily contracts.** You get 3 contracts a day, new every day at midnight (your computer's clock). They show in a box under the stats panel with your progress, and `/contracts` lists them with their rewards and when the next ones come. Finishing one pays money straight away. Its RR counts straight away outside a raid; finished during a raid, it joins your pending RR and only counts once you extract.
 
@@ -629,6 +758,10 @@ Skill shortens their reaction time and pauses between bursts and tightens their 
 | Dynamic lights | fast (`mode` in `config/lambdynlights.toml`). Fancy rebuilds chunks around every moving light. |
 | Clouds, biome blend | off, 1 (Video Settings) |
 | Shaders | none. Iris is in `mods-disabled/`, because with it loaded Sodium stops culling entities. Move it back to `mods/` to use a shader pack. |
+| Entity render distance scaling | 2.5 (was 5.0) |
+| Sodium render-ahead limit | 2 (was 3), in the instance settings |
+| Exit beams | 400 blocks tall (was about 900) |
+| HUD text | no longer rebuilt every frame |
 | Optimization mods | Sodium, Lithium, FerriteCore, ModernFix, ImmediatelyFast, EntityCulling, More Culling, Noisium, Ksyxis, Clumps, C2ME (chunk generation on every CPU core; alpha), plus Starlight (faster lighting, which matters most when generating tall buildings), MemoryLeakFix and BadOptimizations |
 
 ### Cities (Lost Cities)
@@ -637,7 +770,7 @@ New worlds are covered in abandoned cities with tall buildings to grapple up. Yo
 
 | What | Value |
 |---|---|
-| Profile new worlds use | `towers` (`config/lostcities/profiles/towers.json`, picked in `config/lostcities-server.toml`) |
+| Profile new worlds use | `flat` (`config/lostcities/profiles/flat.json`, picked in `config/lostcities-server.toml`). Same towers as `towers`, but every street is at one height, so there are no hills between buildings (`cityLevel0Height` 384 puts every chunk on city level 0). |
 | How much of the map is city | almost all of it (`cityChance` 0.2, `cityMaxRadius` 256) |
 | Chunks inside a city with a building (the rest are streets and lots) | 60% (`buildingChance`) |
 | Building height | 4 to 19 floors |
@@ -649,6 +782,275 @@ Choosing a different profile on the Cities screen still works. Choosing "Disable
 ---
 
 ## Patch history
+
+### v2.53.1 (2026-12-12): Bigger shop, attachments and builds
+
+**New**
+- Avoid no longer needs aiming. Kills stack charges (up to 5) and pressing the key spends one. While it's on you get a pulsing screen edge and a particle trail.
+- Builds: 120 guns with attachments already fitted, under Kits and builds.
+- The shop has an Attachments tab with every attachment, priced by rarity. It has several pages; the arrow in the bottom row goes to the next one.
+
+**Changes**
+- The Guns tab lists every gun, 45 to a page, instead of 9 per tier rotating daily.
+- Attachments are no longer app-only. The market app still lists them too.
+
+### v2.53.0 (2026-12-12): Hitscan, wall running, aim assist cut, performance
+
+**New**
+- Wall running. In the air, next to a wall, you can run along it for up to 3 seconds. See "Wall running" under Movement in Current stats for the rules. Cost: it needs speed to start and it ends when you land, lose the wall or run out of time.
+
+**Balance**
+- Aim assist strength cut from 6 to 0.12, 2% of what it was. The code default also drops, from 1.2 to 0.12. The 8 degree pickup angle is unchanged.
+
+**Changes**
+- Your bullets are now hitscan-like: no drop and no friction. Bullet speed is raised to at least 1000 (`playerBulletSpeed`, default 1000), and a bullet lasts at most 10 ticks. Enemy bullets and explosive launchers are unchanged, so the bullet drop table now applies to enemy guns only.
+
+**Performance**
+- Entity render distance scaling from 5.0 to 2.5.
+- Sodium render-ahead limit from 3 to 2.
+- Exit beams are 400 blocks tall, down from about 900.
+- HUD text is no longer rebuilt every frame.
+
+**Removed**
+- Unused sounds left over from the old skills.
+- The old bait crate and the stash handback, which had no visible effect beyond the sounds.
+
+**Known issues**
+- Hitscan, wall running and the performance changes build fine but haven't been played yet.
+- Wall run fall rate may be steeper than intended, because the movement engine applies its own gravity after it. The camera lean may also tilt away from the wall instead of toward it.
+- A bullet that leaves loaded chunks (about 100 blocks per tick) stops.
+- Aim down sights timing (0.15 to 0.35 seconds by gun class, sprint-to-aim 0.05) is written up in the gun tuning tool but not applied to the gun packs. There is no aim down sights change in game yet.
+- No fps was measured. 200 fps is a target, not a result.
+
+### v2.52.0 (2026-12-12): Ability rework
+
+**New**
+- 18 new skills, for 21 in total (was 15): Remark, Madness, Avoid, Tank it bro, Hell fire, Charge, Ghost Step, Cloak, Decoy, Sonar Pulse, Panic Round, Bait, Overclock, Barricade, Snare, Flashbang, Grapple and Execute. Rewind, Swap and Anchor stay.
+- 14 new passives, for 15 in total (was 6): Ammo Drill, Tinker, Risk it, Grudge, Contagion, Kinetic, Momentum, Hunter's Patience, Second Wind, Overwatch, Afterimage, Scavenger (new, see below), Adrenaline and Last Stand. Vampire stays, but it's now a passive.
+- Every skill has one to three tags: mobility, info, sustain, damage or control. They show in the tooltip.
+- Marks. Remark, Grudge, Contagion, Sonar Pulse and Snare all mark enemies the same way: a glowing outline for 15 seconds.
+- 10 presets (Predator, Skydiver, Snowball, Puppeteer, Brawler, Glass Cannon, Assassin, Phantom, Engineer, Blackout) fill the whole loadout in one click.
+- The loadout screen is four columns now, with tooltips on every skill and passive.
+- Every skill and passive number is in `config/deadzone-common.toml`, as `cooldown_*` and `ability_*` keys.
+
+**Balance**
+- Skill count: 15 to 21. Passive count: 6 to 15.
+- Skill cooldowns now run from 12 to 35 seconds (was 15 to 45), and Avoid has none. Hell fire is the longest at 35 seconds, Grapple the shortest at 12.
+- Scavenger changed meaning. It used to give enemy crates a second tier roll. Now kills drop 15 rounds for your gun and half the time an enchanted golden apple, gone after 10 seconds.
+- Extraction always takes 10 seconds. Quick exit used to cut it to 6.
+- Tinker takes 10% off skill cooldowns. Recharge took 20% off.
+
+**Removed**
+- Skills: Yank, Slam, Disguise, Turncoat, Hologram, False flare, Bait crate, Debt, Blood rounds, One bullet, Double or nothing, Send home.
+- Passives: Thick skin, Light feet, Recharge, Quick exit, and the old Scavenger.
+
+**Known issues**
+- Nothing here has been played in game yet, only built. Expect rough edges.
+- Skills and passives work on you only. Enemies don't use them, have no loadouts, and don't telegraph anything.
+- Hell fire is a high launch plus a blast where you land. There is no elytra glide.
+- Decoy, Flashbang and Snare go down at the spot you aim at. You don't throw anything.
+- Tinker only shortens cooldowns. The +15% reload speed it was meant to have isn't in.
+- Overclock hooks into the gun mod's firing code and is the least tested skill.
+- Madness jumps use Jump Boost I, which is about 24% higher.
+- Tank it bro heals 1 HP per second. The design said "+10% regen", which could be read other ways.
+- Marks last 15 seconds, Execute stays armed for 15 seconds and Panic Round for 30. The design gave no numbers for these.
+- Barricade is spruce planks, and bullets don't damage them.
+- Ammo Drill refills to the gun's base magazine. Extended mags don't count.
+- Remark's extra damage and healing only work while Remark is equipped, even on enemies marked by something else.
+
+### v2.51.1 (2026-12-12): Plain HUD, no stats panel
+
+**Changes**
+- The hotbar, health panel, compass, money, rank badge and contracts are plain off-black with an off-white edge. The selected hotbar slot has a bright edge instead of orange.
+- Inventories, chests and other containers are the vanilla grey again, not steel blue.
+
+**Removed**
+- The career stats panel on the left edge. Hold Tab for the same numbers. Daily contracts stay where they were.
+
+### v2.51.0 (2026-12-11): Fantasy UI borders and bleep sounds
+
+**New**
+- Every menu, button, tab, slider, tooltip, HUD panel, hotbar slot, lobby window and the Tab card is now drawn from the Kenney Fantasy UI Borders tiles: a dark ornate panel with a steel-blue edge (orange for the selected slot, tab and Find raid). Buttons are one flat colour now instead of a glossy gradient. Bars and meters are still plain fills.
+- Menus outside a world sit on a dark blue gradient instead of the carbon-fibre weave.
+- Menu buttons and in-game cues use the Interface Bleeps sound pack: every menu click, the extraction countdown tick, the lobby "match found" chime, medals (gold gets the longer complete sound), daily contract completion and the card-draw tick.
+
+**Removed**
+- The K/D readout on the lobby's "My info" card. The Stats button and the Tab card still show it.
+- The kill counter on the right edge of the screen, with its skull, big number, sparks and rising chime. Your kills still show in the kill feed and on the stats screen.
+
+### v2.50.0 (2026-12-11): People and structures on the base
+
+**New**
+- Your hired workers now stand on the deck at their stations and walk around. Right-click one to see how they're doing.
+- A trader on the base who barters materials for rarer ones (diamonds, blaze rods, enchanted golden apples, netherite ingots). No money involved.
+- A quest giver on the base. Take a quest, finish it anywhere, hand it in for money or a rare gun with special abilities.
+- Structures on the deck: a trader's stall, a quest board, four watchtowers you can climb, and lamp posts.
+
+**Known issues**
+- Untested in play. Existing worlds get the structures the next time you join. Anything already standing where a structure goes is built around, not removed.
+- A quest is kept across sessions but can't be abandoned or rerolled.
+
+### v2.49.1 (2026-12-11): Weaker aim assist, stronger shotguns, no bleeding
+
+**Removed**
+- Bleeding. Hits from soldiers and bandits no longer make you bleed, so there is no damage over time to bandage or wait out.
+
+**Balance**
+- Aim assist pull cut by 80%, from strength 6 to 1.2.
+- Shotgun damage per pellet raised by 20%, from 60% to 72% of the gun pack's damage.
+- Shotgun pellet spread tightened by 60%: from 30% tighter than the gun pack to 72% tighter.
+- Holding, aiming or reloading a shotgun now makes you 20% faster. Other guns are unchanged.
+- Shotgun reload time cut by 90% (all 14 shotguns, every shell and every start and finish of a reload). A 0.67s shell load is now about 0.07s. Pumping between shots is unchanged.
+
+**Known issues**
+- Untested in play. The shotgun speed bonus stacks with the Agility enchantment and kill streak Speed.
+- Reload animations still play at their old length, so a reload may finish while the gun is still moving.
+
+### v2.49.0 (2026-12-11): Health bar trail and summed damage
+
+**New**
+- The health you just took off an enemy shows as a white segment behind the red on their bar, holds for a second after your last hit, then drains away.
+
+**Changes**
+- Enemy health bars always show over whatever you're aiming at. Enemies you've hurt keep their bar out to 64 blocks (was 16).
+- Damage numbers now add up. Each hit replaces the last number with the running total for that enemy, and a second without a hit starts a new total.
+
+**Known issues**
+- Untested in play. If the white segment sits wrong against the bar's ends or the numbers jump oddly, say so.
+
+### v2.48.0 (2026-12-11): Flat cities
+
+**Changes**
+- New worlds use a flat city profile: the same tall buildings, but every street is at the same height, so there are no hills or ramps between them. Worlds you already made keep the profile they started with.
+
+**Removed**
+- The YUNG's structure mods (better dungeons, mineshafts, strongholds, desert and jungle temples, ocean monuments, witch huts) and their library. They didn't fit the theme. Vanilla versions of those structures generate instead.
+
+**Known issues**
+- Untested in play. Terrain around the edge of a city may still slope, and streets that were cut down from tall hills may sit in deep trenches.
+
+### v2.47.0 (2026-12-11): Cards
+
+**New**
+- Cards. After you pick skills at the launch beacon, a three-reel roulette deals you three random passive cards for the raid: more health or armor, more gun damage, less damage taken, healing, shorter cooldowns, faster extraction. 24 cards across five rarities. Free, random, no rerolls.
+- Soldiers and bandits roll cards too: one each, three for a boss.
+
+**Balance**
+- Lowered the raid fee from 5% of your balance (at least $50) to a flat $100.
+- Raised the extra zone damage to enemies from 4x to 10x, and the zone no longer knocks enemies down first, so they die outside it instead of surviving on a second health bar.
+
+**Changes**
+- Standing up from a slide, and dropping into one, now eases the camera instead of snapping.
+- Punchy! Moves, Punchy!, Entity Model Features and Entity Texture Features are removed. Punchy! Moves made third-person movement choppy and does not work with Not Enough Animations, which is back on. Third-person animation is the vanilla set plus Not Enough Animations again.
+
+**Fixes**
+- Shotgun reloads no longer cancel when you move forward. Sprint is always held here, and the gun pack cancelled the reload every time it tried to start a sprint. Other guns still cancel.
+
+**Known issues**
+- The slide camera easing is untested in play.
+
+### v2.46.0 (2026-12-10): Controller support
+
+**New**
+- Added Controlify 2.0.4 (2.1.x crashes the game on startup with this pack). Plug in a controller and it is detected on its own; open Options > Controls > Controller settings to rebind buttons, set deadzones and turn on gyro or rumble.
+- Controller menus work for the inventory, the faction desk and the roulette table.
+
+**Fixes**
+- Holding aim on a controller now keeps the gun aimed. Before, the pack cancelled any aim that did not come from the mouse.
+- Aim assist now follows a controller's aim button.
+
+**Known issues**
+- Button layouts are not preset. Bind the skills and fire select yourself in the controller settings (suggested: left trigger aim, right trigger shoot, X reload, Y swap, LB/RB skills).
+
+### v2.45.0 (2026-12-10): Faction desk
+
+**New**
+- The Faction Desk, a block beside the roulette table at your base. Right-click it to open a screen with a Roster, Recruits and Base tab. You can hire, level up, let go of workers, expand the deck and build, all in game. You can also craft more: a lectern over three planks.
+- Everything you buy appears straight away: a new deck tier grows under you and stations and buildings are placed on the spot. Before, you had to load back into the world.
+- Traders are settled every raid when you deploy, with the wages.
+
+**Changes**
+- The market app no longer has a Faction tab. The desk replaces it, and the workers you already hired are still there.
+
+### v2.44.0 (2026-12-10): Smoother third-person animation
+
+**New**
+- Added Punchy! Moves and the Fluid & Foolish animation pack. Your character in third person now has new animations for walking, running (with a start and a stop), strafing, jumping, falling, diving, swimming, eating, attacking and mining, plus idle poses.
+- Punchy! Moves has its own third-person camera settings and emotes, set in its own menu and under Controls.
+
+**Known issues**
+- Sliding still looks like it did, because the animation pack has no slide. That animation comes from the Slide! mod.
+- Punchy! Moves is a beta, and its camera may fight Shoulder Surfing. If the camera misbehaves, turn off Punchy! Moves' camera in its settings.
+
+### v2.43.0 (2026-12-10): Kill counter
+
+**New**
+- A kill counter on the right side of the screen during a raid. The number is drawn in Bebas Neue, a free font, and it pops and flashes orange on every kill with a few sparks.
+- A chime plays on every kill, and it gets a little higher each time, up to your 20th kill.
+
+### v2.42.0 (2026-12-10): Faction and bigger base
+
+**New**
+- Hire simulated players from the Faction tab of the market app. Each has a rank, a job and a wage that comes out of your balance every raid, next to the raid fee. Pay them and they make ammo or rare materials that arrive when the raid ends. Don't pay them and they lose loyalty, then quit.
+- Workers always cost more than they make. They are a way to spend money and build power, not to earn it.
+- Faction power, ranked against the 20 clans. It comes from your workers, your buildings and your deck size.
+- The base deck can grow in three steps, from 33 x 33 up to 97 x 97, for $25,000, $100,000 and $400,000. A bigger deck holds more workers.
+- Seven buildings for the deck: Barracks, Workshop, Watchtower, Infirmary, Armory, Trophy hall and Command center.
+- Traders win or lose a little each raid, settled when you open the market app.
+
+**Known issues**
+- Rival clans don't attack the base yet, so guards, the Watchtower and the other power buildings only add to your ranking for now.
+- The Infirmary, Armory and Trophy hall do nothing beyond power yet.
+- A worker you let go leaves their station block on the deck. Break it yourself.
+
+### v2.41.0 (2026-12-10): A market that reacts
+
+**New**
+- Bots trade guns on the market all day, and they follow price moves, so prices rise and fall with them.
+- Your trades move prices: buying pushes a gun's price up about 3%, selling or pulling it from a case pushes it down about 3%, and the push fades over a day or two.
+- Guns you buy on the Market tab can be sold back from the case history, at the market price minus the 15% fee, until the game delivers them.
+
+**Changes**
+- The first time you open the app after this update, it fills in a week of bot trading, so prices don't start flat.
+
+**Known issues**
+- Once a gun is delivered to your inventory it can't be sold on the market, only at the base shop for 40%.
+
+### v2.40.0 (2026-12-10): Raid fee
+
+**Balance**
+- Every raid now costs money when you deploy: 5% of your balance, at least $50. $1,000 costs $50, $10,000 costs $500, $100,000 costs $5,000. The more you hold, the more each raid costs.
+- You never pay more than you have, so being broke never stops you going out.
+- The fee is not refunded if you extract or die.
+
+### v2.39.0 (2026-12-10): Rebuy your last loadout
+
+**New**
+- The Shop has a "Rebuy last loadout" button (ender chest, bottom row) after you die in a raid. It buys back everything you lost that the shop sells (guns, ammo, armor, materials) in one click at full shop price. The price is on the button.
+- Guns come back plain, without the attachments or enchantments they had. Anything the shop does not sell is not included.
+- The offer lasts until you rebuy it or die in another raid carrying something the shop sells.
+
+### v2.38.0 (2026-12-10): Reload and eating rings
+
+**New**
+- A ring around the crosshair fills while you reload a gun and while you eat or drink (enchanted golden apples, food, potions). It disappears the moment you are done. Reload rings are white and eating rings are green.
+- The reload ring is rough on the first reload of each gun, and matches the real timing from the second one on.
+
+### v2.37.1 (2026-12-10): Smaller hit markers
+
+**Changes**
+- Hit markers are smaller: the ticks are about 40% shorter and sit closer to the crosshair, so they cover less of what you are aiming at. Headshot markers are still bigger than normal ones.
+
+### v2.37.0 (2026-12-10): Aim down sights in first person
+
+**New**
+- Aiming a gun switches the view to first person, and letting go returns you to the view you had. It only happens while holding a gun.
+
+### v2.36.0 (2026-12-10): Third person by default
+
+**New**
+- The game now starts every world in over-the-shoulder third person (Shoulder Surfing Reloaded). Settings are in `config/shouldersurfing-client.toml`.
+- V jumps straight to first person, and V again goes back to third person. F5 still cycles through all the views.
 
 ### v2.35.4 (2026-12-09): New kill and medal icons
 

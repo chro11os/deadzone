@@ -88,6 +88,7 @@ final class Contracts {
 
     /** Adds progress to today's contract of this type, if there is one; pays out when it completes. */
     static void progress(ServerPlayer p, Type type, int amount) {
+        Quests.progress(p, type, amount);
         roll(p);
         for (CompoundTag c : list(p)) {
             if (type(c) != type) continue;
@@ -99,7 +100,7 @@ final class Contracts {
             if (after >= target) {
                 Bank.reward(p, type.payFor(target), Component.literal("Contract: " + String.format(type.text, target)));
                 Ranks.award(p, type.rr);
-                p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.2f);
+                p.playNotifySound(AbilitySounds.get("ui_complete"), SoundSource.PLAYERS, 0.8f, 1f);
             }
             sync(p);
             return;

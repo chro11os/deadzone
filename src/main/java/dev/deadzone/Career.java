@@ -37,8 +37,7 @@ final class Career {
         g.pose().pushPose();
         g.pose().translate(0, 0, 500);
         g.fill(0, 0, gw, gh, alpha(0.55f * in));
-        g.fill(x, y, x + W, y + h, alpha(0.92f * in) | 0x12151A);
-        g.fill(x, y, x + W, y + 2, alpha(in) | 0xE8B030);
+        Skin.box(g, x, y, x + W, y + h, alpha(0.92f * in) | 0x12151A, alpha(in) | 0xE8B030);
 
         // Header.
         g.pose().pushPose();

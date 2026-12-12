@@ -191,7 +191,7 @@ public final class HitFeedback {
             float t = age / (float) life;
             float pop = age < MARK_POP_MS ? 1 + 0.35f * (1 - age / (float) MARK_POP_MS) : 1;
             boolean big = markHead || markKnock;
-            float gap = 3.5f + combo * 0.8f, len = big ? 6.5f : 5f, half = big ? 0.9f : 0.6f;
+            float gap = 2.5f + combo * 0.5f, len = big ? 4f : 3f, half = big ? 0.7f : 0.5f;
             int color = alpha(t < 0.4f ? 1 : (1 - t) / 0.6f) | markColor, shadow = alpha((t < 0.4f ? 1 : (1 - t) / 0.6f) * 0.5f);
             g.pose().pushPose();
             g.pose().translate(x, y, 0);
